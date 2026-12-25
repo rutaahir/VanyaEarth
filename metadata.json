@@ -1,0 +1,6 @@
+{
+  "name": "Vanya Earth",
+  "description": "Luxury British botanical personal care house featuring 12 physiological alkaline formulations (pH 7.4–7.8) for hair, face, and body harmony.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
