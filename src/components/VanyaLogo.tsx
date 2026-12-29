@@ -1,41 +1,32 @@
 interface VanyaLogoProps {
   variant?: 'dark' | 'light';
   showMark?: boolean;
+  size?: 'md' | 'lg';
   className?: string;
 }
 
 export function VanyaLogo({
   variant = 'dark',
   showMark = true,
+  size = 'md',
   className = '',
 }: VanyaLogoProps) {
-  const stroke = variant === 'light' ? '#F5F2FA' : '#53347F';
-  const accent = variant === 'light' ? '#FCD34D' : '#D99714';
   const textColor = variant === 'light' ? 'text-white' : 'text-plum-deep';
+  const markSize = size === 'lg' ? 'h-14 w-14' : 'h-11 w-11 md:h-12 md:w-12';
+  const textSize = size === 'lg' ? 'text-2xl' : 'text-xl md:text-[22px]';
 
   return (
-    <span className={`inline-flex items-center gap-2.5 whitespace-nowrap shrink-0 ${className}`}>
+    <span className={`inline-flex items-center gap-3 whitespace-nowrap shrink-0 ${className}`}>
       {showMark && (
-        <svg
-          width="26"
-          height="26"
-          viewBox="0 0 32 32"
-          fill="none"
-          aria-hidden="true"
-          className="shrink-0"
-        >
-          <circle cx="16" cy="16" r="14.25" stroke={stroke} strokeWidth="1.25" />
-          <path
-            d="M16 6.5C12.5 11.2 10.5 14.9 10.5 18.2C10.5 21.4 13 24 16 24C19 24 21.5 21.4 21.5 18.2C21.5 14.9 19.5 11.2 16 6.5Z"
-            stroke={accent}
-            strokeWidth="1.35"
-            strokeLinejoin="round"
-          />
-          <path d="M16 11.5V22" stroke={stroke} strokeWidth="1.1" strokeLinecap="round" />
-          <path d="M16 16.2L13 14.4M16 18.8L19 17" stroke={stroke} strokeWidth="1.1" strokeLinecap="round" />
-        </svg>
+        <img
+          src="/vanyaearthlogo.png"
+          alt="Vanya Earth logo"
+          width={56}
+          height={56}
+          className={`${markSize} shrink-0 object-contain drop-shadow-[0_2px_6px_rgba(0,0,0,0.28)]`}
+        />
       )}
-      <span className={`font-display text-xl font-semibold tracking-tight ${textColor}`}>
+      <span className={`font-display ${textSize} font-semibold tracking-tight ${textColor}`}>
         Vanya Earth
       </span>
     </span>

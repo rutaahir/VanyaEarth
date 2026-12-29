@@ -878,5 +878,13 @@
       "createdAt": "2026-12-18"
     }
   ],
-  "newsletter": []
+  "newsletter": [],
+  "customers": [
+    {
+      "id": "cust-831d4287",
+      "name": "Charlotte Davies",
+      "email": "charlotte.davies@example.co.uk",
+      "createdAt": "2026-12-28T06:38:48.234Z"
+    }
+  ]
 }

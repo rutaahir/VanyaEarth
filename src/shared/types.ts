@@ -87,6 +87,8 @@ export interface Order {
   items: CartItem[];
   subtotal: number;
   discountSavings: number;
+  voucherCode?: string;
+  voucherDiscount?: number;
   shippingCost: number;
   vatIncluded: number;
   total: number;
@@ -99,10 +101,50 @@ export interface Inquiry {
   id: string;
   name: string;
   email: string;
+  phone?: string;
+  inquiryNature?: string;
   subject: string;
   message: string;
   status: 'new' | 'replied' | 'resolved';
   createdAt: string;
+}
+
+export interface CancellationRequest {
+  id: string;
+  orderNumber: string;
+  reason: string;
+  email?: string;
+  status: 'received' | 'approved' | 'dispatched';
+  createdAt: string;
+}
+
+export interface Complaint {
+  id: string;
+  subject: string;
+  orderNumber?: string;
+  description: string;
+  email?: string;
+  status: 'acknowledged' | 'investigating' | 'resolved';
+  createdAt: string;
+}
+
+export interface CustomerProfile {
+  id: string;
+  name: string;
+  email: string;
+  phone?: string;
+  address?: string;
+  city?: string;
+  postcode?: string;
+  createdAt: string;
+}
+
+export interface CookiePreferences {
+  necessary: true;
+  preferences: boolean;
+  analytics: boolean;
+  marketing: boolean;
+  updatedAt: string;
 }
 
 export interface NewsletterSubscription {
@@ -122,7 +164,14 @@ export type LegalSlug =
   | 'privacy-policy'
   | 'terms-and-conditions'
   | 'delivery'
-  | 'returns-refunds';
+  | 'returns-refunds'
+  | 'cookie-policy'
+  | 'cancellation'
+  | 'payment'
+  | 'vat-tax'
+  | 'accessibility'
+  | 'complaints'
+  | 'contact-company';
 
 export type AppRoute =
   | { page: 'home' }
@@ -134,6 +183,8 @@ export type AppRoute =
   | { page: 'faq' }
   | { page: 'reviews' }
   | { page: 'wishlist' }
+  | { page: 'cart' }
+  | { page: 'account' }
   | { page: 'checkout' }
   | { page: 'order-confirmation'; orderId: string }
   | { page: 'legal'; topic: LegalSlug }

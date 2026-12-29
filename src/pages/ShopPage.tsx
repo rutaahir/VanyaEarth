@@ -64,7 +64,7 @@ export function ShopPage({
     <div className="bg-porcelain pt-24 pb-24">
       {/* Collection Banner */}
       <section className="mx-auto max-w-7xl px-5 md:px-8">
-        <div className="grid grid-cols-1 items-stretch gap-6 overflow-hidden rounded-xl border border-lilac-border bg-white lg:grid-cols-12 lg:max-h-[280px]">
+        <div className="grid grid-cols-1 items-stretch overflow-hidden rounded-xl border border-lilac-border bg-white lg:grid-cols-12">
           <div className="flex flex-col justify-center p-7 md:p-10 lg:col-span-7">
             <p className="text-xs font-semibold tracking-[0.16em] text-violet-royal uppercase">
               {activeCategoryMeta ? activeCategoryMeta.subtitle : 'Curated Botanical Care'}
@@ -80,11 +80,15 @@ export function ShopPage({
                 : `Crafted with cold-pressed organic botanicals and buffered to optimal physiological alkaline equilibrium (${COMPANY_INFO.phRange}).`}
             </p>
           </div>
-          <div className="h-48 w-full bg-whisper lg:col-span-5 lg:h-[280px]">
+          <div
+            className={`relative flex h-64 w-full items-center justify-center overflow-hidden lg:col-span-5 lg:h-[320px] ${
+              activeCategoryMeta ? 'bg-whisper' : 'bg-[#080410]'
+            }`}
+          >
             <SafeImage
               src={activeCategoryMeta ? activeCategoryMeta.image : BRAND_ASSETS.elixirSpotlight}
               alt={activeCategoryMeta ? activeCategoryMeta.name : 'Vanya Earth Botanical Collection'}
-              className="h-full w-full object-cover"
+              className="h-full w-full object-contain object-center"
             />
           </div>
         </div>

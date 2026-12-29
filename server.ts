@@ -12,8 +12,11 @@ import {
 } from './src/shared/catalog';
 import { calculateCartTotals } from './src/utils/commerce';
 import type {
+  CancellationRequest,
   CartItem,
   CategorySlug,
+  Complaint,
+  CustomerProfile,
   Inquiry,
   NewsletterSubscription,
   Order,
@@ -30,6 +33,9 @@ interface StoreData {
   orders: Order[];
   inquiries: Inquiry[];
   newsletter: NewsletterSubscription[];
+  cancellations: CancellationRequest[];
+  complaints: Complaint[];
+  customers: CustomerProfile[];
 }
 
 const DATA_DIR = path.resolve(process.cwd(), 'data');
@@ -90,6 +96,20 @@ function createInitialStore(): StoreData {
     ],
     inquiries: structuredClone(SEED_INQUIRIES),
     newsletter: [],
+    cancellations: [],
+    complaints: [],
+    customers: [
+      {
+        id: 'cust-seed-1',
+        name: 'Charlotte Davies',
+        email: 'charlotte.davies@example.co.uk',
+        phone: '+44 20 7946 0182',
+        address: '24 Kensington Church Street',
+        city: 'London',
+        postcode: 'W8 4EP',
+        createdAt: '2026-12-01T09:00:00.000Z',
+      },
+    ],
   };
 }
 
@@ -130,6 +150,40 @@ function slugify(value: string): string {
 async function startServer() {
   const app = express();
   app.use(express.json({ limit: '1mb' }));
+
+  const ADMIN_ACCESS_CODE = (process.env.ADMIN_ACCESS_CODE || '4321').trim();
+  const adminSessions = new Set<string>();
+
+  const requireAdmin: express.RequestHandler = (req, res, next) => {
+    const token = String(req.header('x-admin-token') || '').trim();
+    if (!token || !adminSessions.has(token)) {
+      res.status(401).json({ error: 'Admin authentication required.' });
+      return;
+    }
+    next();
+  };
+
+  app.post('/api/admin/login', (req, res) => {
+    const code = String(req.body?.code || '').trim();
+    if (!code || code !== ADMIN_ACCESS_CODE) {
+      res.status(401).json({ error: 'Invalid admin access code.' });
+      return;
+    }
+    const token = crypto.randomBytes(24).toString('hex');
+    adminSessions.add(token);
+    res.json({ authenticated: true, token });
+  });
+
+  app.get('/api/admin/session', (req, res) => {
+    const token = String(req.header('x-admin-token') || '').trim();
+    res.json({ authenticated: Boolean(token && adminSessions.has(token)) });
+  });
+
+  app.post('/api/admin/logout', (req, res) => {
+    const token = String(req.header('x-admin-token') || '').trim();
+    if (token) adminSessions.delete(token);
+    res.json({ authenticated: false });
+  });
 
   // Categories
   app.get('/api/categories', (_req, res) => {
@@ -182,7 +236,7 @@ async function startServer() {
     res.json({ product, reviews, related });
   });
 
-  app.post('/api/products', (req, res) => {
+  app.post('/api/products', requireAdmin, (req, res) => {
     const body = req.body ?? {};
     const name = String(body.name || '').trim();
     const category = String(body.category || 'hair-care') as CategorySlug;
@@ -249,7 +303,7 @@ async function startServer() {
     res.status(201).json({ product: newProduct });
   });
 
-  app.put('/api/products/:id', (req, res) => {
+  app.put('/api/products/:id', requireAdmin, (req, res) => {
     const idx = store.products.findIndex((p) => p.id === req.params.id || p.slug === req.params.id);
     if (idx === -1) {
       res.status(404).json({ error: 'Product not found' });
@@ -287,7 +341,7 @@ async function startServer() {
     res.json({ product: updated });
   });
 
-  app.delete('/api/products/:id', (req, res) => {
+  app.delete('/api/products/:id', requireAdmin, (req, res) => {
     const idx = store.products.findIndex((p) => p.id === req.params.id || p.slug === req.params.id);
     if (idx === -1) {
       res.status(404).json({ error: 'Product not found' });
@@ -345,7 +399,7 @@ async function startServer() {
     res.status(201).json({ review });
   });
 
-  app.delete('/api/reviews/:id', (req, res) => {
+  app.delete('/api/reviews/:id', requireAdmin, (req, res) => {
     const idx = store.reviews.findIndex((r) => r.id === req.params.id);
     if (idx === -1) {
       res.status(404).json({ error: 'Review not found' });
@@ -357,7 +411,7 @@ async function startServer() {
   });
 
   // Orders
-  app.get('/api/orders', (_req, res) => {
+  app.get('/api/orders', requireAdmin, (_req, res) => {
     res.json({ orders: store.orders });
   });
 
@@ -408,7 +462,8 @@ async function startServer() {
     }
 
     const deliveryMethod = body.deliveryMethod === 'express' ? 'express' : 'standard';
-    const totals = calculateCartTotals(verifiedItems, deliveryMethod);
+    const voucherCode = typeof body.voucherCode === 'string' ? body.voucherCode.trim() : undefined;
+    const totals = calculateCartTotals(verifiedItems, deliveryMethod, voucherCode);
     const seq = 1042 + store.orders.length;
 
     const order: Order = {
@@ -425,6 +480,8 @@ async function startServer() {
       items: verifiedItems,
       subtotal: totals.subtotal,
       discountSavings: totals.discountSavings,
+      voucherCode: totals.voucherCode,
+      voucherDiscount: totals.voucherDiscount > 0 ? totals.voucherDiscount : undefined,
       shippingCost: totals.shippingCost,
       vatIncluded: totals.vatIncluded,
       total: totals.total,
@@ -441,7 +498,7 @@ async function startServer() {
     res.status(201).json({ order });
   });
 
-  app.patch('/api/orders/:id', (req, res) => {
+  app.patch('/api/orders/:id', requireAdmin, (req, res) => {
     const order = store.orders.find((o) => o.id === req.params.id);
     if (!order) {
       res.status(404).json({ error: 'Order not found' });
@@ -458,7 +515,7 @@ async function startServer() {
   });
 
   // Contact inquiries
-  app.get('/api/inquiries', (_req, res) => {
+  app.get('/api/inquiries', requireAdmin, (_req, res) => {
     res.json({ inquiries: store.inquiries });
   });
 
@@ -478,6 +535,8 @@ async function startServer() {
       id: `inq-${crypto.randomBytes(4).toString('hex')}`,
       name,
       email,
+      phone: String(body.phone || '').trim() || undefined,
+      inquiryNature: String(body.inquiryNature || '').trim() || undefined,
       subject,
       message,
       status: 'new',
@@ -488,7 +547,7 @@ async function startServer() {
     res.status(201).json({ inquiry });
   });
 
-  app.patch('/api/inquiries/:id', (req, res) => {
+  app.patch('/api/inquiries/:id', requireAdmin, (req, res) => {
     const inquiry = store.inquiries.find((i) => i.id === req.params.id);
     if (!inquiry) {
       res.status(404).json({ error: 'Inquiry not found' });
@@ -522,8 +581,135 @@ async function startServer() {
     res.status(201).json({ subscribed: true, email });
   });
 
+  // Pre-dispatch Order Cancellation Requests
+  app.get('/api/cancellations', requireAdmin, (_req, res) => {
+    res.json({ cancellations: store.cancellations || [] });
+  });
+
+  app.post('/api/cancellations', (req, res) => {
+    const body = req.body ?? {};
+    const orderNumber = String(body.orderNumber || '').trim().toUpperCase();
+    const reason = String(body.reason || '').trim();
+    if (!orderNumber || !reason) {
+      res.status(400).json({ error: 'Order reference number and cancellation reason are required.' });
+      return;
+    }
+    if (!Array.isArray(store.cancellations)) store.cancellations = [];
+
+    const matchedOrder = store.orders.find(
+      (o) => o.orderNumber.toUpperCase() === orderNumber || o.id === orderNumber,
+    );
+    let status: CancellationRequest['status'] = 'received';
+    if (matchedOrder) {
+      if (matchedOrder.status === 'pending' || matchedOrder.status === 'processing') {
+        matchedOrder.status = 'cancelled';
+        status = 'approved';
+      } else if (matchedOrder.status === 'dispatched' || matchedOrder.status === 'delivered') {
+        status = 'dispatched';
+      }
+    }
+
+    const request: CancellationRequest = {
+      id: `can-${crypto.randomBytes(4).toString('hex')}`,
+      orderNumber,
+      reason,
+      email: String(body.email || '').trim() || undefined,
+      status,
+      createdAt: new Date().toISOString(),
+    };
+    store.cancellations.unshift(request);
+    saveStore(store);
+    res.status(201).json({ cancellation: request });
+  });
+
+  // Formal Customer Complaints
+  app.get('/api/complaints', requireAdmin, (_req, res) => {
+    res.json({ complaints: store.complaints || [] });
+  });
+
+  app.patch('/api/complaints/:id', requireAdmin, (req, res) => {
+    const complaint = (store.complaints || []).find((c) => c.id === req.params.id);
+    if (!complaint) {
+      res.status(404).json({ error: 'Complaint not found' });
+      return;
+    }
+    const status = String(req.body?.status || '');
+    if (!['acknowledged', 'investigating', 'resolved'].includes(status)) {
+      res.status(400).json({ error: 'Invalid complaint status.' });
+      return;
+    }
+    complaint.status = status as Complaint['status'];
+    saveStore(store);
+    res.json({ complaint });
+  });
+
+  app.post('/api/complaints', (req, res) => {
+    const body = req.body ?? {};
+    const subject = String(body.subject || '').trim();
+    const description = String(body.description || '').trim();
+    if (!subject || !description) {
+      res.status(400).json({ error: 'Complaint subject and description are required.' });
+      return;
+    }
+    if (!Array.isArray(store.complaints)) store.complaints = [];
+    const complaint: Complaint = {
+      id: `cmp-${crypto.randomBytes(4).toString('hex')}`,
+      subject,
+      orderNumber: String(body.orderNumber || '').trim() || undefined,
+      description,
+      email: String(body.email || '').trim() || undefined,
+      status: 'acknowledged',
+      createdAt: new Date().toISOString(),
+    };
+    store.complaints.unshift(complaint);
+    saveStore(store);
+    res.status(201).json({ complaint });
+  });
+
+  // Customer Account (Sign in / Register & Order History)
+  app.post('/api/account/auth', (req, res) => {
+    const body = req.body ?? {};
+    const email = String(body.email || '').trim().toLowerCase();
+    const name = String(body.name || '').trim();
+    if (!email || !email.includes('@')) {
+      res.status(400).json({ error: 'Please enter a valid email address.' });
+      return;
+    }
+    if (!Array.isArray(store.customers)) store.customers = [];
+    let customer = store.customers.find((c) => c.email.toLowerCase() === email);
+    if (!customer) {
+      customer = {
+        id: `cust-${crypto.randomBytes(4).toString('hex')}`,
+        name: name || email.split('@')[0],
+        email,
+        phone: String(body.phone || '').trim() || undefined,
+        address: String(body.address || '').trim() || undefined,
+        city: String(body.city || '').trim() || undefined,
+        postcode: String(body.postcode || '').trim().toUpperCase() || undefined,
+        createdAt: new Date().toISOString(),
+      };
+      store.customers.push(customer);
+      saveStore(store);
+    } else if (name && customer.name !== name) {
+      customer.name = name;
+      saveStore(store);
+    }
+    const orders = store.orders.filter((o) => o.email.toLowerCase() === email);
+    res.json({ customer, orders });
+  });
+
+  app.get('/api/account/orders', (req, res) => {
+    const email = String(req.query.email || '').trim().toLowerCase();
+    if (!email) {
+      res.json({ orders: [] });
+      return;
+    }
+    const orders = store.orders.filter((o) => o.email.toLowerCase() === email);
+    res.json({ orders });
+  });
+
   // Admin summary
-  app.get('/api/store-summary', (_req, res) => {
+  app.get('/api/store-summary', requireAdmin, (_req, res) => {
     const revenue = store.orders
       .filter((o) => o.status !== 'cancelled')
       .reduce((acc, o) => acc + o.total, 0);

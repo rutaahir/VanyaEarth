@@ -8,9 +8,12 @@ import { Footer } from './components/Footer';
 import { CartDrawer } from './components/CartDrawer';
 import { SearchOverlay } from './components/SearchOverlay';
 import { QuickViewModal } from './components/QuickViewModal';
+import { CookieModal } from './components/CookieModal';
 import { HomePage } from './pages/HomePage';
 import { ShopPage } from './pages/ShopPage';
 import { ProductDetailPage } from './pages/ProductDetailPage';
+import { CartPage } from './pages/CartPage';
+import { AccountPage } from './pages/AccountPage';
 import { CheckoutPage, OrderConfirmationPage } from './pages/CheckoutPage';
 import {
   AboutPage,
@@ -22,10 +25,110 @@ import {
   WishlistPage,
 } from './pages/EditorialPages';
 import { AdminPage } from './pages/AdminPage';
-import type { AppRoute, CartItem, Order, Product, Review } from './shared/types';
+import type {
+  AppRoute,
+  CartItem,
+  CategorySlug,
+  CustomerProfile,
+  LegalSlug,
+  Order,
+  Product,
+  Review,
+} from './shared/types';
 
 const CART_KEY = 'vanya-earth-cart-v1';
 const WISHLIST_KEY = 'vanya-earth-wishlist-v1';
+const CUSTOMER_KEY = 'vanya-earth-customer-v1';
+const VOUCHER_KEY = 'vanya-earth-voucher-v1';
+
+const VALID_LEGAL_SLUGS: LegalSlug[] = [
+  'privacy-policy',
+  'terms-and-conditions',
+  'delivery',
+  'returns-refunds',
+  'cookie-policy',
+  'cancellation',
+  'payment',
+  'vat-tax',
+  'accessibility',
+  'complaints',
+  'contact-company',
+];
+
+function parseRouteFromLocation(): AppRoute {
+  if (typeof window === 'undefined') return { page: 'home' };
+  const path = window.location.pathname.replace(/\/+$/, '') || '/';
+  const params = new URLSearchParams(window.location.search);
+
+  if (path === '/shop') {
+    const cat = params.get('category') as CategorySlug | 'all' | null;
+    const query = params.get('q') || undefined;
+    return {
+      page: 'shop',
+      category: cat && ['hair-care', 'face-care', 'body-wellness', 'all'].includes(cat) ? cat : 'all',
+      query,
+    };
+  }
+  if (path.startsWith('/products/')) {
+    const slug = path.slice('/products/'.length);
+    if (slug) return { page: 'product', slug };
+  }
+  if (path === '/about') return { page: 'about' };
+  if (path === '/our-story') return { page: 'our-story' };
+  if (path === '/contact') return { page: 'contact' };
+  if (path === '/faq') return { page: 'faq' };
+  if (path === '/reviews') return { page: 'reviews' };
+  if (path === '/wishlist') return { page: 'wishlist' };
+  if (path === '/cart') return { page: 'cart' };
+  if (path === '/account') return { page: 'account' };
+  if (path === '/checkout') return { page: 'checkout' };
+  if (path === '/admin') return { page: 'admin' };
+  if (path.startsWith('/legal/')) {
+    const topic = path.slice('/legal/'.length) as LegalSlug;
+    if (VALID_LEGAL_SLUGS.includes(topic)) return { page: 'legal', topic };
+  }
+  return { page: 'home' };
+}
+
+function routeToUrl(r: AppRoute): string {
+  switch (r.page) {
+    case 'home':
+      return '/';
+    case 'shop': {
+      const qs = new URLSearchParams();
+      if (r.category && r.category !== 'all') qs.set('category', r.category);
+      if (r.query) qs.set('q', r.query);
+      const qStr = qs.toString();
+      return qStr ? `/shop?${qStr}` : '/shop';
+    }
+    case 'product':
+      return `/products/${r.slug}`;
+    case 'about':
+      return '/about';
+    case 'our-story':
+      return '/our-story';
+    case 'contact':
+      return '/contact';
+    case 'faq':
+      return '/faq';
+    case 'reviews':
+      return '/reviews';
+    case 'wishlist':
+      return '/wishlist';
+    case 'cart':
+      return '/cart';
+    case 'account':
+      return '/account';
+    case 'checkout':
+      return '/checkout';
+    case 'order-confirmation':
+      return `/order-confirmation/${r.orderId}`;
+    case 'legal':
+      return `/legal/${r.topic}`;
+    case 'admin':
+      return '/admin';
+  }
+}
 
 function loadLocal<T>(key: string, fallback: T): T {
   try {
@@ -38,13 +141,20 @@ function loadLocal<T>(key: string, fallback: T): T {
 }
 
 export default function App() {
-  const [route, setRoute] = useState<AppRoute>({ page: 'home' });
+  const [route, setRoute] = useState<AppRoute>(() => parseRouteFromLocation());
   const [products, setProducts] = useState<Product[]>(SEED_PRODUCTS);
   const [reviews, setReviews] = useState<Review[]>(SEED_REVIEWS);
   const [cart, setCart] = useState<CartItem[]>(() => loadLocal<CartItem[]>(CART_KEY, []));
   const [wishlist, setWishlist] = useState<string[]>(() => loadLocal<string[]>(WISHLIST_KEY, []));
+  const [customer, setCustomer] = useState<CustomerProfile | null>(() =>
+    loadLocal<CustomerProfile | null>(CUSTOMER_KEY, null),
+  );
+  const [voucherCode, setVoucherCode] = useState<string>(() =>
+    loadLocal<string>(VOUCHER_KEY, ''),
+  );
   const [cartOpen, setCartOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
+  const [cookieModalOpen, setCookieModalOpen] = useState(false);
   const [quickViewProduct, setQuickViewProduct] = useState<Product | null>(null);
   const [lastOrder, setLastOrder] = useState<Order | undefined>(undefined);
   const [toast, setToast] = useState<string | null>(null);
@@ -93,6 +203,28 @@ export default function App() {
   }, [wishlist]);
 
   useEffect(() => {
+    try {
+      window.localStorage.setItem(CUSTOMER_KEY, JSON.stringify(customer));
+    } catch {
+      // ignore storage errors
+    }
+  }, [customer]);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(VOUCHER_KEY, JSON.stringify(voucherCode));
+    } catch {
+      // ignore storage errors
+    }
+  }, [voucherCode]);
+
+  useEffect(() => {
+    const onPopState = () => setRoute(parseRouteFromLocation());
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
+
+  useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
@@ -110,6 +242,10 @@ export default function App() {
 
   const navigate = (next: AppRoute) => {
     setRoute(next);
+    const nextUrl = routeToUrl(next);
+    if (window.location.pathname + window.location.search !== nextUrl) {
+      window.history.pushState({}, '', nextUrl);
+    }
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -210,46 +346,100 @@ export default function App() {
             onToggleWishlist={handleToggleWishlist}
           />
         );
+      case 'cart':
+        return (
+          <CartPage
+            items={cart}
+            voucherCode={voucherCode}
+            onApplyVoucher={(code) => setVoucherCode(code)}
+            onUpdateQuantity={(productId, qty) =>
+              setCart((prev) => updateCartQuantity(prev, productId, qty))
+            }
+            onRemoveItem={(productId) =>
+              setCart((prev) => updateCartQuantity(prev, productId, 0))
+            }
+            onNavigate={navigate}
+          />
+        );
+      case 'account':
+        return (
+          <AccountPage
+            customer={customer}
+            wishlistCount={wishlist.length}
+            onSignIn={(cust) => {
+              setCustomer(cust);
+              showToast(`Signed in as ${cust.name}`);
+            }}
+            onSignOut={() => {
+              setCustomer(null);
+              showToast('Signed out');
+            }}
+            onNavigate={navigate}
+          />
+        );
       case 'checkout':
         return (
           <CheckoutPage
             items={cart}
-            onOrderPlaced={handleOrderPlaced}
+            voucherCode={voucherCode}
+            onOrderPlaced={(order) => {
+              setVoucherCode('');
+              handleOrderPlaced(order);
+            }}
             onNavigate={navigate}
           />
         );
       case 'order-confirmation':
         return <OrderConfirmationPage order={lastOrder} onNavigate={navigate} />;
       case 'legal':
-        return <LegalPage topic={route.topic} />;
+        return (
+          <LegalPage
+            topic={route.topic}
+            onNavigate={navigate}
+            onOpenCookieSettings={() => setCookieModalOpen(true)}
+          />
+        );
       case 'admin':
         return (
           <AdminPage
             products={products}
             reviews={reviews}
             onRefreshData={fetchCatalog}
+            onNavigateHome={() => navigate({ page: 'home' })}
           />
         );
     }
   };
 
+  const isAdminRoute = route.page === 'admin';
+
   return (
     <div className="flex min-h-screen flex-col bg-porcelain text-ink">
-      <Header
-        route={route}
-        cartCount={cartCount}
-        onNavigate={navigate}
-        onOpenCart={() => setCartOpen(true)}
-        onOpenSearch={() => setSearchOpen(true)}
-      />
+      {!isAdminRoute && (
+        <Header
+          route={route}
+          cartCount={cartCount}
+          wishlistCount={wishlist.length}
+          isSignedIn={Boolean(customer)}
+          onNavigate={navigate}
+          onOpenCart={() => setCartOpen(true)}
+          onOpenSearch={() => setSearchOpen(true)}
+        />
+      )}
 
       <main className="flex-1">{renderPage()}</main>
 
-      <Footer onNavigate={navigate} />
+      {!isAdminRoute && (
+        <Footer
+          onNavigate={navigate}
+          onOpenCookieSettings={() => setCookieModalOpen(true)}
+        />
+      )}
 
       <CartDrawer
         open={cartOpen}
         items={cart}
+        voucherCode={voucherCode}
         onClose={() => setCartOpen(false)}
         onUpdateQty={(productId, qty) =>
           setCart((prev) => updateCartQuantity(prev, productId, qty))
@@ -257,9 +447,16 @@ export default function App() {
         onRemove={(productId) =>
           setCart((prev) => updateCartQuantity(prev, productId, 0))
         }
+        onViewBag={() => navigate({ page: 'cart' })}
         onCheckout={() => navigate({ page: 'checkout' })}
         onBrowseShop={() => navigate({ page: 'shop', category: 'all' })}
         onOpenProduct={(slug) => navigate({ page: 'product', slug })}
+      />
+
+      <CookieModal
+        open={cookieModalOpen}
+        onClose={() => setCookieModalOpen(false)}
+        onSaved={() => showToast('Cookie preferences saved')}
       />
 
       <SearchOverlay

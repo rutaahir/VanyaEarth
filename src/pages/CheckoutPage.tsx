@@ -7,11 +7,12 @@ import type { AppRoute, CartItem, Order } from '../shared/types';
 
 interface CheckoutPageProps {
   items: CartItem[];
+  voucherCode?: string;
   onOrderPlaced: (order: Order) => void;
   onNavigate: (route: AppRoute) => void;
 }
 
-export function CheckoutPage({ items, onOrderPlaced, onNavigate }: CheckoutPageProps) {
+export function CheckoutPage({ items, voucherCode, onOrderPlaced, onNavigate }: CheckoutPageProps) {
   const [customerName, setCustomerName] = useState('');
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
@@ -24,7 +25,7 @@ export function CheckoutPage({ items, onOrderPlaced, onNavigate }: CheckoutPageP
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
 
-  const totals = calculateCartTotals(items, deliveryMethod);
+  const totals = calculateCartTotals(items, deliveryMethod, voucherCode);
 
   if (items.length === 0) {
     return (
@@ -72,6 +73,7 @@ export function CheckoutPage({ items, onOrderPlaced, onNavigate }: CheckoutPageP
           notes: notes.trim(),
           deliveryMethod,
           paymentMethod,
+          voucherCode: voucherCode || undefined,
           items: items.map((i) => ({ productId: i.productId, quantity: i.quantity })),
         }),
       });
@@ -324,6 +326,12 @@ export function CheckoutPage({ items, onOrderPlaced, onNavigate }: CheckoutPageP
                   <div className="flex justify-between text-success">
                     <span>Savings</span>
                     <span className="tabular-nums">−{formatGBP(totals.discountSavings)}</span>
+                  </div>
+                )}
+                {totals.voucherDiscount > 0 && (
+                  <div className="flex justify-between text-success">
+                    <span>Voucher ({totals.voucherCode})</span>
+                    <span className="tabular-nums">−{formatGBP(totals.voucherDiscount)}</span>
                   </div>
                 )}
                 <div className="flex justify-between text-ink-secondary">

@@ -8,6 +8,9 @@ import dotenv from "dotenv";
 // src/shared/catalog.ts
 var BRAND_ASSETS = {
   heroSanctuary: "/src/assets/images/hero_botanical_sanctuary_1798108472736.jpg",
+  heroSprayFilm: "/src/assets/images/hero_spray_mist_film_1798110386237.jpg",
+  heroElixirFilm: "/src/assets/images/hero_elixir_pour_film_1798110384961.jpg",
+  heroSaltFilm: "/src/assets/images/hero_salt_botanical_film_1798110387505.jpg",
   hairCare: "/src/assets/images/category_hair_care_1798108474020.jpg",
   faceCare: "/src/assets/images/category_face_care_1798108474474.jpg",
   bodyWellness: "/src/assets/images/category_body_wellness_1798108474285.jpg",
@@ -21,6 +24,11 @@ var COMPANY_INFO = {
   vatNumber: "GB 488 4181 50",
   icoRegistration: "ZB598412",
   address: "114 Hope Street, Sheerness, England, ME12 1QD",
+  email: "parth.mehta@bfuturecompany.uk",
+  phone: "+44 (0) 20 7946 0912",
+  whatsapp: "+44 7700 900123",
+  hours: "Monday \u2013 Friday: 9:00 AM \u2013 6:00 PM GMT",
+  website: "https://vanyaearth.com",
   freeShippingThreshold: 40,
   standardShippingFee: 4.5,
   expressShippingFee: 7.95,
@@ -812,20 +820,72 @@ function getCategoryLabel(slug) {
 }
 
 // src/utils/commerce.ts
+var VOUCHER_CODES = {
+  VANYA10: {
+    code: "VANYA10",
+    percentOff: 10,
+    minSubtotal: 0,
+    description: "10% off your botanical ritual"
+  },
+  WELCOME10: {
+    code: "WELCOME10",
+    percentOff: 10,
+    minSubtotal: 0,
+    description: "10% welcome privilege"
+  },
+  RITUAL15: {
+    code: "RITUAL15",
+    percentOff: 15,
+    minSubtotal: 50,
+    description: "15% off orders over \xA350"
+  }
+};
+function validateVoucherCode(rawCode, subtotal) {
+  const code = rawCode.trim().toUpperCase();
+  if (!code) {
+    return { valid: false, discountAmount: 0, message: "Enter a voucher code." };
+  }
+  const def = VOUCHER_CODES[code];
+  if (!def) {
+    return {
+      valid: false,
+      discountAmount: 0,
+      message: "Invalid voucher code. Try VANYA10 or RITUAL15."
+    };
+  }
+  if (subtotal < def.minSubtotal) {
+    return {
+      valid: false,
+      discountAmount: 0,
+      message: `${code} requires a minimum bag subtotal of \xA3${def.minSubtotal.toFixed(2)}.`
+    };
+  }
+  const discountAmount = roundMoney(subtotal * def.percentOff / 100);
+  return {
+    valid: true,
+    code,
+    discountAmount,
+    message: `${code} applied (${def.description}).`
+  };
+}
 function roundMoney(value) {
   return Math.round((value + Number.EPSILON) * 100) / 100;
 }
-function calculateCartTotals(items, deliveryMethod = "standard") {
+function calculateCartTotals(items, deliveryMethod = "standard", voucherCode) {
   const itemCount = items.reduce((sum, item) => sum + item.quantity, 0);
   const subtotal = roundMoney(items.reduce((sum, item) => sum + item.price * item.quantity, 0));
   const originalSubtotal = roundMoney(
     items.reduce((sum, item) => sum + Math.max(item.originalPrice, item.price) * item.quantity, 0)
   );
   const discountSavings = roundMoney(Math.max(0, originalSubtotal - subtotal));
+  const voucherCheck = voucherCode ? validateVoucherCode(voucherCode, subtotal) : null;
+  const appliedVoucherCode = voucherCheck?.valid ? voucherCheck.code : void 0;
+  const voucherDiscount = voucherCheck?.valid ? voucherCheck.discountAmount : 0;
+  const netAfterVoucher = roundMoney(Math.max(0, subtotal - voucherDiscount));
   const threshold = COMPANY_INFO.freeShippingThreshold;
-  const qualifiesForFreeShipping = subtotal >= threshold;
-  const amountToFreeShipping = roundMoney(Math.max(0, threshold - subtotal));
-  const freeShippingProgress = Math.min(100, Math.round(subtotal / threshold * 100));
+  const qualifiesForFreeShipping = netAfterVoucher >= threshold;
+  const amountToFreeShipping = roundMoney(Math.max(0, threshold - netAfterVoucher));
+  const freeShippingProgress = Math.min(100, Math.round(netAfterVoucher / threshold * 100));
   let shippingCost = 0;
   if (items.length > 0) {
     if (deliveryMethod === "express") {
@@ -834,13 +894,15 @@ function calculateCartTotals(items, deliveryMethod = "standard") {
       shippingCost = qualifiesForFreeShipping ? 0 : COMPANY_INFO.standardShippingFee;
     }
   }
-  const total = roundMoney(subtotal + shippingCost);
+  const total = roundMoney(netAfterVoucher + shippingCost);
   const vatIncluded = roundMoney(total - total / (1 + COMPANY_INFO.vatRate));
   return {
     itemCount,
     subtotal,
     originalSubtotal,
     discountSavings,
+    voucherCode: appliedVoucherCode,
+    voucherDiscount,
     shippingCost,
     amountToFreeShipping,
     freeShippingProgress,
@@ -908,7 +970,21 @@ function createInitialStore() {
       }
     ],
     inquiries: structuredClone(SEED_INQUIRIES),
-    newsletter: []
+    newsletter: [],
+    cancellations: [],
+    complaints: [],
+    customers: [
+      {
+        id: "cust-seed-1",
+        name: "Charlotte Davies",
+        email: "charlotte.davies@example.co.uk",
+        phone: "+44 20 7946 0182",
+        address: "24 Kensington Church Street",
+        city: "London",
+        postcode: "W8 4EP",
+        createdAt: "2026-12-01T09:00:00.000Z"
+      }
+    ]
   };
 }
 function loadStore() {
@@ -940,6 +1016,35 @@ function slugify(value) {
 async function startServer() {
   const app = express();
   app.use(express.json({ limit: "1mb" }));
+  const ADMIN_ACCESS_CODE = (process.env.ADMIN_ACCESS_CODE || "4321").trim();
+  const adminSessions = /* @__PURE__ */ new Set();
+  const requireAdmin = (req, res, next) => {
+    const token = String(req.header("x-admin-token") || "").trim();
+    if (!token || !adminSessions.has(token)) {
+      res.status(401).json({ error: "Admin authentication required." });
+      return;
+    }
+    next();
+  };
+  app.post("/api/admin/login", (req, res) => {
+    const code = String(req.body?.code || "").trim();
+    if (!code || code !== ADMIN_ACCESS_CODE) {
+      res.status(401).json({ error: "Invalid admin access code." });
+      return;
+    }
+    const token = crypto.randomBytes(24).toString("hex");
+    adminSessions.add(token);
+    res.json({ authenticated: true, token });
+  });
+  app.get("/api/admin/session", (req, res) => {
+    const token = String(req.header("x-admin-token") || "").trim();
+    res.json({ authenticated: Boolean(token && adminSessions.has(token)) });
+  });
+  app.post("/api/admin/logout", (req, res) => {
+    const token = String(req.header("x-admin-token") || "").trim();
+    if (token) adminSessions.delete(token);
+    res.json({ authenticated: false });
+  });
   app.get("/api/categories", (_req, res) => {
     const counts = {
       "hair-care": 0,
@@ -981,7 +1086,7 @@ async function startServer() {
     const related = store.products.filter((p) => p.id !== product.id && p.category === product.category).slice(0, 3);
     res.json({ product, reviews, related });
   });
-  app.post("/api/products", (req, res) => {
+  app.post("/api/products", requireAdmin, (req, res) => {
     const body = req.body ?? {};
     const name = String(body.name || "").trim();
     const category = String(body.category || "hair-care");
@@ -1037,7 +1142,7 @@ async function startServer() {
     saveStore(store);
     res.status(201).json({ product: newProduct });
   });
-  app.put("/api/products/:id", (req, res) => {
+  app.put("/api/products/:id", requireAdmin, (req, res) => {
     const idx = store.products.findIndex((p) => p.id === req.params.id || p.slug === req.params.id);
     if (idx === -1) {
       res.status(404).json({ error: "Product not found" });
@@ -1067,7 +1172,7 @@ async function startServer() {
     saveStore(store);
     res.json({ product: updated });
   });
-  app.delete("/api/products/:id", (req, res) => {
+  app.delete("/api/products/:id", requireAdmin, (req, res) => {
     const idx = store.products.findIndex((p) => p.id === req.params.id || p.slug === req.params.id);
     if (idx === -1) {
       res.status(404).json({ error: "Product not found" });
@@ -1114,7 +1219,7 @@ async function startServer() {
     saveStore(store);
     res.status(201).json({ review });
   });
-  app.delete("/api/reviews/:id", (req, res) => {
+  app.delete("/api/reviews/:id", requireAdmin, (req, res) => {
     const idx = store.reviews.findIndex((r) => r.id === req.params.id);
     if (idx === -1) {
       res.status(404).json({ error: "Review not found" });
@@ -1124,7 +1229,7 @@ async function startServer() {
     saveStore(store);
     res.json({ deleted: removed.id });
   });
-  app.get("/api/orders", (_req, res) => {
+  app.get("/api/orders", requireAdmin, (_req, res) => {
     res.json({ orders: store.orders });
   });
   app.post("/api/orders", (req, res) => {
@@ -1167,7 +1272,8 @@ async function startServer() {
       product.stock = Math.max(0, product.stock - qty);
     }
     const deliveryMethod = body.deliveryMethod === "express" ? "express" : "standard";
-    const totals = calculateCartTotals(verifiedItems, deliveryMethod);
+    const voucherCode = typeof body.voucherCode === "string" ? body.voucherCode.trim() : void 0;
+    const totals = calculateCartTotals(verifiedItems, deliveryMethod, voucherCode);
     const seq = 1042 + store.orders.length;
     const order = {
       id: `ord-${crypto.randomBytes(4).toString("hex")}`,
@@ -1183,6 +1289,8 @@ async function startServer() {
       items: verifiedItems,
       subtotal: totals.subtotal,
       discountSavings: totals.discountSavings,
+      voucherCode: totals.voucherCode,
+      voucherDiscount: totals.voucherDiscount > 0 ? totals.voucherDiscount : void 0,
       shippingCost: totals.shippingCost,
       vatIncluded: totals.vatIncluded,
       total: totals.total,
@@ -1194,7 +1302,7 @@ async function startServer() {
     saveStore(store);
     res.status(201).json({ order });
   });
-  app.patch("/api/orders/:id", (req, res) => {
+  app.patch("/api/orders/:id", requireAdmin, (req, res) => {
     const order = store.orders.find((o) => o.id === req.params.id);
     if (!order) {
       res.status(404).json({ error: "Order not found" });
@@ -1209,7 +1317,7 @@ async function startServer() {
     saveStore(store);
     res.json({ order });
   });
-  app.get("/api/inquiries", (_req, res) => {
+  app.get("/api/inquiries", requireAdmin, (_req, res) => {
     res.json({ inquiries: store.inquiries });
   });
   app.post("/api/inquiries", (req, res) => {
@@ -1226,6 +1334,8 @@ async function startServer() {
       id: `inq-${crypto.randomBytes(4).toString("hex")}`,
       name,
       email,
+      phone: String(body.phone || "").trim() || void 0,
+      inquiryNature: String(body.inquiryNature || "").trim() || void 0,
       subject,
       message,
       status: "new",
@@ -1235,7 +1345,7 @@ async function startServer() {
     saveStore(store);
     res.status(201).json({ inquiry });
   });
-  app.patch("/api/inquiries/:id", (req, res) => {
+  app.patch("/api/inquiries/:id", requireAdmin, (req, res) => {
     const inquiry = store.inquiries.find((i) => i.id === req.params.id);
     if (!inquiry) {
       res.status(404).json({ error: "Inquiry not found" });
@@ -1266,7 +1376,122 @@ async function startServer() {
     }
     res.status(201).json({ subscribed: true, email });
   });
-  app.get("/api/store-summary", (_req, res) => {
+  app.get("/api/cancellations", requireAdmin, (_req, res) => {
+    res.json({ cancellations: store.cancellations || [] });
+  });
+  app.post("/api/cancellations", (req, res) => {
+    const body = req.body ?? {};
+    const orderNumber = String(body.orderNumber || "").trim().toUpperCase();
+    const reason = String(body.reason || "").trim();
+    if (!orderNumber || !reason) {
+      res.status(400).json({ error: "Order reference number and cancellation reason are required." });
+      return;
+    }
+    if (!Array.isArray(store.cancellations)) store.cancellations = [];
+    const matchedOrder = store.orders.find(
+      (o) => o.orderNumber.toUpperCase() === orderNumber || o.id === orderNumber
+    );
+    let status = "received";
+    if (matchedOrder) {
+      if (matchedOrder.status === "pending" || matchedOrder.status === "processing") {
+        matchedOrder.status = "cancelled";
+        status = "approved";
+      } else if (matchedOrder.status === "dispatched" || matchedOrder.status === "delivered") {
+        status = "dispatched";
+      }
+    }
+    const request = {
+      id: `can-${crypto.randomBytes(4).toString("hex")}`,
+      orderNumber,
+      reason,
+      email: String(body.email || "").trim() || void 0,
+      status,
+      createdAt: (/* @__PURE__ */ new Date()).toISOString()
+    };
+    store.cancellations.unshift(request);
+    saveStore(store);
+    res.status(201).json({ cancellation: request });
+  });
+  app.get("/api/complaints", requireAdmin, (_req, res) => {
+    res.json({ complaints: store.complaints || [] });
+  });
+  app.patch("/api/complaints/:id", requireAdmin, (req, res) => {
+    const complaint = (store.complaints || []).find((c) => c.id === req.params.id);
+    if (!complaint) {
+      res.status(404).json({ error: "Complaint not found" });
+      return;
+    }
+    const status = String(req.body?.status || "");
+    if (!["acknowledged", "investigating", "resolved"].includes(status)) {
+      res.status(400).json({ error: "Invalid complaint status." });
+      return;
+    }
+    complaint.status = status;
+    saveStore(store);
+    res.json({ complaint });
+  });
+  app.post("/api/complaints", (req, res) => {
+    const body = req.body ?? {};
+    const subject = String(body.subject || "").trim();
+    const description = String(body.description || "").trim();
+    if (!subject || !description) {
+      res.status(400).json({ error: "Complaint subject and description are required." });
+      return;
+    }
+    if (!Array.isArray(store.complaints)) store.complaints = [];
+    const complaint = {
+      id: `cmp-${crypto.randomBytes(4).toString("hex")}`,
+      subject,
+      orderNumber: String(body.orderNumber || "").trim() || void 0,
+      description,
+      email: String(body.email || "").trim() || void 0,
+      status: "acknowledged",
+      createdAt: (/* @__PURE__ */ new Date()).toISOString()
+    };
+    store.complaints.unshift(complaint);
+    saveStore(store);
+    res.status(201).json({ complaint });
+  });
+  app.post("/api/account/auth", (req, res) => {
+    const body = req.body ?? {};
+    const email = String(body.email || "").trim().toLowerCase();
+    const name = String(body.name || "").trim();
+    if (!email || !email.includes("@")) {
+      res.status(400).json({ error: "Please enter a valid email address." });
+      return;
+    }
+    if (!Array.isArray(store.customers)) store.customers = [];
+    let customer = store.customers.find((c) => c.email.toLowerCase() === email);
+    if (!customer) {
+      customer = {
+        id: `cust-${crypto.randomBytes(4).toString("hex")}`,
+        name: name || email.split("@")[0],
+        email,
+        phone: String(body.phone || "").trim() || void 0,
+        address: String(body.address || "").trim() || void 0,
+        city: String(body.city || "").trim() || void 0,
+        postcode: String(body.postcode || "").trim().toUpperCase() || void 0,
+        createdAt: (/* @__PURE__ */ new Date()).toISOString()
+      };
+      store.customers.push(customer);
+      saveStore(store);
+    } else if (name && customer.name !== name) {
+      customer.name = name;
+      saveStore(store);
+    }
+    const orders = store.orders.filter((o) => o.email.toLowerCase() === email);
+    res.json({ customer, orders });
+  });
+  app.get("/api/account/orders", (req, res) => {
+    const email = String(req.query.email || "").trim().toLowerCase();
+    if (!email) {
+      res.json({ orders: [] });
+      return;
+    }
+    const orders = store.orders.filter((o) => o.email.toLowerCase() === email);
+    res.json({ orders });
+  });
+  app.get("/api/store-summary", requireAdmin, (_req, res) => {
     const revenue = store.orders.filter((o) => o.status !== "cancelled").reduce((acc, o) => acc + o.total, 0);
     const lowStock = store.products.filter((p) => p.stock < 30).length;
     res.json({

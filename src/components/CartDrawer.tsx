@@ -8,9 +8,11 @@ import type { CartItem } from '../shared/types';
 interface CartDrawerProps {
   open: boolean;
   items: CartItem[];
+  voucherCode?: string;
   onClose: () => void;
   onUpdateQty: (productId: string, quantity: number) => void;
   onRemove: (productId: string) => void;
+  onViewBag: () => void;
   onCheckout: () => void;
   onBrowseShop: () => void;
   onOpenProduct: (slug: string) => void;
@@ -19,14 +21,16 @@ interface CartDrawerProps {
 export function CartDrawer({
   open,
   items,
+  voucherCode,
   onClose,
   onUpdateQty,
   onRemove,
+  onViewBag,
   onCheckout,
   onBrowseShop,
   onOpenProduct,
 }: CartDrawerProps) {
-  const totals = calculateCartTotals(items);
+  const totals = calculateCartTotals(items, 'standard', voucherCode);
 
   return (
     <AnimatePresence>
@@ -219,6 +223,12 @@ export function CartDrawer({
                       <span className="tabular-nums font-medium">−{formatGBP(totals.discountSavings)}</span>
                     </div>
                   )}
+                  {totals.voucherDiscount > 0 && (
+                    <div className="flex justify-between text-success">
+                      <span>Voucher ({totals.voucherCode})</span>
+                      <span className="tabular-nums font-medium">−{formatGBP(totals.voucherDiscount)}</span>
+                    </div>
+                  )}
                   <div className="flex justify-between text-ink-secondary">
                     <span>UK Tracked 48 Delivery</span>
                     <span className="tabular-nums font-medium">
@@ -231,16 +241,28 @@ export function CartDrawer({
                   </div>
                 </div>
 
-                <button
-                  type="button"
-                  onClick={() => {
-                    onClose();
-                    onCheckout();
-                  }}
-                  className="mt-4 w-full cursor-pointer rounded-md bg-violet-royal py-3.5 text-sm font-semibold text-white transition-colors hover:bg-violet-hover"
-                >
-                  Proceed to Checkout · {formatGBP(totals.total)}
-                </button>
+                <div className="mt-4 grid grid-cols-2 gap-2.5">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onClose();
+                      onViewBag();
+                    }}
+                    className="w-full cursor-pointer rounded-md border border-violet-royal py-3 text-sm font-semibold text-violet-royal transition-colors hover:bg-mist"
+                  >
+                    View Bag
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onClose();
+                      onCheckout();
+                    }}
+                    className="w-full cursor-pointer rounded-md bg-violet-royal py-3 text-sm font-semibold text-white transition-colors hover:bg-violet-hover"
+                  >
+                    Checkout · {formatGBP(totals.total)}
+                  </button>
+                </div>
               </div>
             )}
           </motion.aside>

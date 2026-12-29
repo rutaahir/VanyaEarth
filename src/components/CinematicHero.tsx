@@ -41,7 +41,7 @@ const HERO_CHAPTERS: HeroChapter[] = [
     category: 'hair-care',
     ctaText: 'Explore Collection',
     triggerLabel: 'Trigger Mist',
-    emitter: { x: 0.785, y: 0.28 },
+    emitter: { x: 0.8035, y: 0.2415 },
   },
   {
     id: 'elixir',
@@ -57,7 +57,7 @@ const HERO_CHAPTERS: HeroChapter[] = [
     category: 'face-care',
     ctaText: 'Shop Face Care',
     triggerLabel: 'Drop Ripple',
-    emitter: { x: 0.655, y: 0.78 },
+    emitter: { x: 0.646, y: 0.728 },
   },
   {
     id: 'steam',
@@ -73,7 +73,7 @@ const HERO_CHAPTERS: HeroChapter[] = [
     category: 'body-wellness',
     ctaText: 'Shop Body & Wellness',
     triggerLabel: 'Release Steam',
-    emitter: { x: 0.76, y: 0.52 },
+    emitter: { x: 0.779, y: 0.458 },
   },
 ];
 
@@ -223,37 +223,54 @@ export function CinematicHero({ onNavigate }: CinematicHeroProps) {
       });
     }
 
+    const IMG_ASPECT = 1376 / 768;
+    const BG_SCALE = reducedMotion ? 1 : 1.04;
+
+    const getEmitterPos = (emitter: { x: number; y: number }) => {
+      const viewAspect = w / Math.max(1, h);
+      const renderW = viewAspect > IMG_ASPECT ? w : h * IMG_ASPECT;
+      const renderH = viewAspect > IMG_ASPECT ? w / IMG_ASPECT : h;
+      const scaledW = renderW * BG_SCALE;
+      const scaledH = renderH * BG_SCALE;
+      const offsetX = (w - scaledW) / 2;
+      const offsetY = (h - scaledH) / 2;
+      return {
+        x: offsetX + emitter.x * scaledW,
+        y: offsetY + emitter.y * scaledH,
+      };
+    };
+
     const spawnSprayBurst = (originX: number, originY: number, intensity = 1) => {
       const vaporCount = Math.round(22 * intensity);
       const dropCount = Math.round(34 * intensity);
 
       for (let i = 0; i < vaporCount; i++) {
-        const angle = Math.PI + (Math.random() - 0.5) * 0.68 - 0.08;
-        const speed = (135 + Math.random() * 245) * (0.7 + intensity * 0.3);
+        const angle = Math.PI + (Math.random() - 0.5) * 0.46 + 0.08;
+        const speed = (145 + Math.random() * 255) * (0.7 + intensity * 0.3);
         particles.push({
-          x: originX + (Math.random() - 0.5) * 6,
-          y: originY + (Math.random() - 0.5) * 6,
+          x: originX + (Math.random() - 0.5) * 4,
+          y: originY + (Math.random() - 0.5) * 4,
           vx: Math.cos(angle) * speed,
-          vy: Math.sin(angle) * speed - Math.random() * 18,
-          r: 14 + Math.random() * 30,
+          vy: Math.sin(angle) * speed - Math.random() * 22,
+          r: 12 + Math.random() * 26,
           life: 0,
-          maxLife: 1.2 + Math.random() * 1.4,
+          maxLife: 1.2 + Math.random() * 1.3,
           kind: 'vapor',
           gold: i % 3 === 0,
         });
       }
 
       for (let i = 0; i < dropCount; i++) {
-        const angle = Math.PI + (Math.random() - 0.5) * 0.85 - 0.05;
-        const speed = 150 + Math.random() * 330;
+        const angle = Math.PI + (Math.random() - 0.5) * 0.56 + 0.06;
+        const speed = 160 + Math.random() * 340;
         particles.push({
           x: originX,
           y: originY,
           vx: Math.cos(angle) * speed,
           vy: Math.sin(angle) * speed,
-          r: 1.0 + Math.random() * 2.1,
+          r: 1.0 + Math.random() * 2.0,
           life: 0,
-          maxLife: 1.1 + Math.random() * 1.5,
+          maxLife: 1.1 + Math.random() * 1.4,
           kind: 'droplet',
           gold: Math.random() > 0.38,
         });
@@ -261,20 +278,20 @@ export function CinematicHero({ onNavigate }: CinematicHeroProps) {
     };
 
     const spawnElixirRipple = (originX: number, originY: number) => {
-      ripples.push({ x: originX, y: originY, rx: 14, ry: 5, life: 0, maxLife: 2.2 });
-      ripples.push({ x: originX, y: originY, rx: 6, ry: 2, life: -0.25, maxLife: 2.2 });
+      ripples.push({ x: originX, y: originY, rx: 8, ry: 2.5, life: 0, maxLife: 2.0 });
+      ripples.push({ x: originX, y: originY, rx: 4, ry: 1.5, life: -0.28, maxLife: 2.0 });
 
-      for (let i = 0; i < 18; i++) {
+      for (let i = 0; i < 16; i++) {
         const angle = -Math.PI + Math.random() * Math.PI;
-        const speed = 40 + Math.random() * 130;
+        const speed = 28 + Math.random() * 88;
         particles.push({
-          x: originX + (Math.random() - 0.5) * 16,
-          y: originY - 6,
-          vx: Math.cos(angle) * speed * 0.9,
-          vy: Math.sin(angle) * speed * 0.7 - 30,
-          r: 1.2 + Math.random() * 2.5,
+          x: originX + (Math.random() - 0.5) * 10,
+          y: originY - 3,
+          vx: Math.cos(angle) * speed * 0.85,
+          vy: Math.sin(angle) * speed * 0.65 - 24,
+          r: 1.0 + Math.random() * 2.0,
           life: 0,
-          maxLife: 1.5 + Math.random() * 1.3,
+          maxLife: 1.3 + Math.random() * 1.1,
           kind: 'droplet',
           gold: true,
         });
@@ -284,13 +301,13 @@ export function CinematicHero({ onNavigate }: CinematicHeroProps) {
     const spawnSteamPlume = (originX: number, originY: number, count = 16) => {
       for (let i = 0; i < count; i++) {
         particles.push({
-          x: originX + (Math.random() - 0.5) * 130,
-          y: originY + (Math.random() - 0.5) * 28,
-          vx: -18 + (Math.random() - 0.5) * 44,
-          vy: -42 - Math.random() * 64,
-          r: 20 + Math.random() * 44,
+          x: originX + (Math.random() - 0.5) * 90,
+          y: originY + (Math.random() - 0.5) * 16,
+          vx: -12 + (Math.random() - 0.5) * 34,
+          vy: -44 - Math.random() * 62,
+          r: 18 + Math.random() * 38,
           life: 0,
-          maxLife: 2.8 + Math.random() * 2.2,
+          maxLife: 2.6 + Math.random() * 2.0,
           kind: 'vapor',
           gold: i % 4 === 0,
         });
@@ -299,8 +316,7 @@ export function CinematicHero({ onNavigate }: CinematicHeroProps) {
 
     burstRef.current = () => {
       const ch = chapterRef.current;
-      const ox = ch.emitter.x * w;
-      const oy = ch.emitter.y * h;
+      const { x: ox, y: oy } = getEmitterPos(ch.emitter);
       if (ch.id === 'mist') {
         spawnSprayBurst(ox, oy, 1.3);
       } else if (ch.id === 'elixir') {
@@ -312,7 +328,8 @@ export function CinematicHero({ onNavigate }: CinematicHeroProps) {
 
     const initTimer = window.setTimeout(() => {
       if (chapterRef.current.id === 'mist') {
-        spawnSprayBurst(chapterRef.current.emitter.x * w, chapterRef.current.emitter.y * h, 1.15);
+        const { x: ox, y: oy } = getEmitterPos(chapterRef.current.emitter);
+        spawnSprayBurst(ox, oy, 1.15);
       }
     }, 240);
 
@@ -321,8 +338,7 @@ export function CinematicHero({ onNavigate }: CinematicHeroProps) {
       lastTime = now;
 
       const ch = chapterRef.current;
-      const ox = ch.emitter.x * w;
-      const oy = ch.emitter.y * h;
+      const { x: ox, y: oy } = getEmitterPos(ch.emitter);
 
       if (ch.id === 'mist' && now - lastAutoSpray > 2600) {
         spawnSprayBurst(ox, oy, 0.95);
@@ -347,9 +363,9 @@ export function CinematicHero({ onNavigate }: CinematicHeroProps) {
           ripples.splice(i, 1);
           continue;
         }
-        const rx = rp.rx + t * 230;
-        const ry = rp.ry + t * 58;
-        const alpha = (1 - t) * 0.58;
+        const rx = rp.rx + t * 145;
+        const ry = rp.ry + t * 36;
+        const alpha = (1 - t) * 0.62;
         ctx.beginPath();
         ctx.ellipse(rp.x, rp.y, rx, ry, 0, 0, Math.PI * 2);
         ctx.strokeStyle = `rgba(252, 211, 77, ${alpha * 0.85})`;

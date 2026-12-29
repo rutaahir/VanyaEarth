@@ -192,7 +192,8 @@ export function OurStoryPage({ onNavigate }: { onNavigate: (route: AppRoute) => 
 export function ContactPage() {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
-  const [subject, setSubject] = useState('Regimen Recommendation');
+  const [phone, setPhone] = useState('');
+  const [subject, setSubject] = useState('Regimen & Product Recommendation');
   const [message, setMessage] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [success, setSuccess] = useState(false);
@@ -211,13 +212,21 @@ export function ContactPage() {
       const res = await fetch('/api/inquiries', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name: name.trim(), email: email.trim(), subject, message: message.trim() }),
+        body: JSON.stringify({
+          name: name.trim(),
+          email: email.trim(),
+          phone: phone.trim() || undefined,
+          inquiryNature: subject,
+          subject,
+          message: message.trim(),
+        }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Could not send message.');
       setSuccess(true);
       setName('');
       setEmail('');
+      setPhone('');
       setMessage('');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to send inquiry right now.');
@@ -231,31 +240,33 @@ export function ContactPage() {
       <div className="mx-auto grid max-w-6xl grid-cols-1 gap-12 px-5 lg:grid-cols-12 md:px-8">
         <div className="lg:col-span-5">
           <p className="text-xs font-semibold tracking-[0.16em] text-violet-royal uppercase">
-            Client Concierge
+            Client Advisory & Concierge
           </p>
           <h1 className="mt-3 font-display text-4xl font-medium text-plum-deep">
-            Speak with our botanical team
+            Get in Touch with Vanya Earth
           </h1>
           <p className="mt-4 text-sm leading-relaxed text-ink-secondary md:text-base">
-            Questions about pairing formulations for dry scalp, oily skin, hard water areas, or an
-            existing order? Send our concierge a note below.
+            Our dedicated London botanical concierge typically responds within 24 business hours
+            to assist with personalized regimen recommendations, order inquiries, and wholesale
+            partnerships.
           </p>
 
           <div className="mt-8 space-y-5 border-t border-lilac-border pt-7 text-sm">
             <div className="flex items-start gap-3">
               <MapPin className="mt-0.5 h-5 w-5 shrink-0 text-violet-royal" />
               <div>
-                <p className="font-semibold text-plum-deep">Registered Office</p>
+                <p className="font-semibold text-plum-deep">Registered Office & Studio</p>
                 <p className="mt-0.5 text-ink-muted">{COMPANY_INFO.address}</p>
               </div>
             </div>
             <div className="flex items-start gap-3">
               <Mail className="mt-0.5 h-5 w-5 shrink-0 text-violet-royal" />
               <div>
-                <p className="font-semibold text-plum-deep">Response Window</p>
-                <p className="mt-0.5 text-ink-muted">
-                  Monday – Friday, within 1 business day ({COMPANY_INFO.legalEntity})
-                </p>
+                <p className="font-semibold text-plum-deep">Concierge Email & Phone</p>
+                <p className="mt-0.5 text-ink-muted">{COMPANY_INFO.email}</p>
+                <p className="text-ink-muted">{COMPANY_INFO.phone} (Main Switchboard)</p>
+                <p className="text-ink-muted">{COMPANY_INFO.whatsapp} (WhatsApp Concierge)</p>
+                <p className="mt-1 text-xs text-ink-muted">{COMPANY_INFO.hours}</p>
               </div>
             </div>
           </div>
@@ -266,17 +277,17 @@ export function ContactPage() {
           className="rounded-xl border border-lilac-border bg-white p-7 md:p-9 lg:col-span-7"
           noValidate
         >
-          <h2 className="font-display text-2xl font-medium text-plum-deep">Send an inquiry</h2>
+          <h2 className="font-display text-2xl font-medium text-plum-deep">Send an Inquiry</h2>
           {success && (
             <div className="mt-4 flex items-center gap-2 rounded-md border border-success/30 bg-emerald-50 px-4 py-3 text-sm text-success">
               <CheckCircle2 className="h-4 w-4 shrink-0" />
-              <span>Your message has been received by our Client Concierge.</span>
+              <span>Your botanical inquiry has been received by our London Client Concierge.</span>
             </div>
           )}
           <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
               <label htmlFor="c-name" className="block text-xs font-medium text-ink-secondary">
-                Your Name *
+                Full Name *
               </label>
               <input
                 id="c-name"
@@ -300,9 +311,22 @@ export function ContactPage() {
                 className="mt-1 w-full rounded-md border border-lilac-border bg-porcelain px-3.5 py-2.5 text-sm text-plum-deep focus:border-violet-royal focus:outline-none"
               />
             </div>
-            <div className="sm:col-span-2">
+            <div>
+              <label htmlFor="c-phone" className="block text-xs font-medium text-ink-secondary">
+                Phone / Mobile (Optional)
+              </label>
+              <input
+                id="c-phone"
+                type="tel"
+                value={phone}
+                onChange={(e) => setPhone(e.target.value)}
+                placeholder="+44 7700 900123"
+                className="mt-1 w-full rounded-md border border-lilac-border bg-porcelain px-3.5 py-2.5 text-sm text-plum-deep focus:border-violet-royal focus:outline-none"
+              />
+            </div>
+            <div>
               <label htmlFor="c-subject" className="block text-xs font-medium text-ink-secondary">
-                Subject
+                Inquiry Nature
               </label>
               <select
                 id="c-subject"
@@ -310,16 +334,16 @@ export function ContactPage() {
                 onChange={(e) => setSubject(e.target.value)}
                 className="mt-1 w-full rounded-md border border-lilac-border bg-porcelain px-3.5 py-2.5 text-sm text-plum-deep focus:border-violet-royal focus:outline-none"
               >
-                <option>Regimen Recommendation</option>
-                <option>Order & Delivery Inquiry</option>
-                <option>Ingredients & Sensitivities</option>
+                <option>Regimen & Product Recommendation</option>
+                <option>Order Tracking & Delivery</option>
                 <option>Returns & 30-Day Guarantee</option>
-                <option>Wholesale & Stockists</option>
+                <option>Wholesale & Stockist Partnership</option>
+                <option>General Inquiries</option>
               </select>
             </div>
             <div className="sm:col-span-2">
               <label htmlFor="c-message" className="block text-xs font-medium text-ink-secondary">
-                Message *
+                Your Message *
               </label>
               <textarea
                 id="c-message"
@@ -337,7 +361,7 @@ export function ContactPage() {
             disabled={submitting}
             className="mt-6 cursor-pointer rounded-md bg-violet-royal px-7 py-3 text-sm font-semibold text-white hover:bg-violet-hover disabled:opacity-60"
           >
-            {submitting ? 'Sending…' : 'Send Message'}
+            {submitting ? 'Sending…' : 'Send Botanical Inquiry'}
           </button>
         </form>
       </div>
@@ -517,10 +541,24 @@ export function WishlistPage({
   return (
     <div className="bg-porcelain pt-24 pb-24">
       <div className="mx-auto max-w-7xl px-5 md:px-8">
-        <p className="text-xs font-semibold tracking-[0.16em] text-violet-royal uppercase">
-          Saved Formulations
-        </p>
-        <h1 className="mt-3 font-display text-4xl font-medium text-plum-deep">Your wishlist</h1>
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <p className="text-xs font-semibold tracking-[0.16em] text-violet-royal uppercase">
+              Saved Formulations
+            </p>
+            <h1 className="mt-3 font-display text-4xl font-medium text-plum-deep">My Wishlist</h1>
+            <p className="mt-2 text-sm text-ink-secondary">
+              Save your favourite products to easily find and order them later.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => onNavigate({ page: 'account' })}
+            className="cursor-pointer rounded-full border border-lilac-border bg-white px-4 py-2 text-xs font-medium text-violet-royal hover:border-violet-royal"
+          >
+            Sign In to Sync Across Devices →
+          </button>
+        </div>
 
         {saved.length === 0 ? (
           <div className="mt-10 rounded-xl border border-lilac-border bg-white py-20 text-center">
@@ -557,26 +595,295 @@ export function WishlistPage({
   );
 }
 
-export function LegalPage({ topic }: { topic: LegalSlug }) {
+const LEGAL_NAV_LINKS: { topic: LegalSlug; label: string }[] = [
+  { topic: 'terms-and-conditions', label: 'Terms Policy' },
+  { topic: 'privacy-policy', label: 'Privacy Policy' },
+  { topic: 'delivery', label: 'Shipping & Delivery' },
+  { topic: 'returns-refunds', label: 'Returns & Refunds' },
+  { topic: 'cookie-policy', label: 'Cookie Policy' },
+  { topic: 'cancellation', label: 'Cancellation Policy' },
+  { topic: 'payment', label: 'Payment & Security' },
+  { topic: 'vat-tax', label: 'HMRC VAT & Tax' },
+  { topic: 'accessibility', label: 'Accessibility Policy' },
+  { topic: 'complaints', label: 'Complaints Procedure' },
+  { topic: 'contact-company', label: 'Company Information' },
+];
+
+export function LegalPage({
+  topic,
+  onNavigate,
+  onOpenCookieSettings,
+}: {
+  topic: LegalSlug;
+  onNavigate?: (route: AppRoute) => void;
+  onOpenCookieSettings?: () => void;
+}) {
   const doc = LEGAL_DOCUMENTS[topic];
+
+  // Cancellation form state
+  const [cancelOrderRef, setCancelOrderRef] = useState('');
+  const [cancelReason, setCancelReason] = useState('Ordered by mistake');
+  const [cancelStatus, setCancelStatus] = useState<string | null>(null);
+  const [cancelError, setCancelError] = useState('');
+
+  // Complaint form state
+  const [complaintSubject, setComplaintSubject] = useState('');
+  const [complaintOrderRef, setComplaintOrderRef] = useState('');
+  const [complaintDesc, setComplaintDesc] = useState('');
+  const [complaintSuccess, setComplaintSuccess] = useState(false);
+  const [complaintError, setComplaintError] = useState('');
+
+  const handleCancellationSubmit = async (e: FormEvent) => {
+    e.preventDefault();
+    setCancelError('');
+    setCancelStatus(null);
+    if (!cancelOrderRef.trim()) {
+      setCancelError('Please enter your Order Reference Number.');
+      return;
+    }
+    try {
+      const res = await fetch('/api/cancellations', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ orderNumber: cancelOrderRef.trim(), reason: cancelReason }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Could not submit cancellation request.');
+      const st = data.cancellation?.status;
+      setCancelStatus(
+        st === 'approved'
+          ? `Order ${cancelOrderRef.trim().toUpperCase()} cancelled before dispatch. 100% refund initiated.`
+          : st === 'dispatched'
+            ? `Order ${cancelOrderRef.trim().toUpperCase()} has already dispatched. Please use our 14-day Returns Procedure upon delivery.`
+            : `Cancellation request received for ${cancelOrderRef.trim().toUpperCase()}. Our warehouse team will confirm shortly.`,
+      );
+      setCancelOrderRef('');
+    } catch (err) {
+      setCancelError(err instanceof Error ? err.message : 'Unable to submit request.');
+    }
+  };
+
+  const handleComplaintSubmit = async (e: FormEvent) => {
+    e.preventDefault();
+    setComplaintError('');
+    setComplaintSuccess(false);
+    if (!complaintSubject.trim() || !complaintDesc.trim()) {
+      setComplaintError('Please provide both a subject and description.');
+      return;
+    }
+    try {
+      const res = await fetch('/api/complaints', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          subject: complaintSubject.trim(),
+          orderNumber: complaintOrderRef.trim() || undefined,
+          description: complaintDesc.trim(),
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Could not submit complaint.');
+      setComplaintSuccess(true);
+      setComplaintSubject('');
+      setComplaintOrderRef('');
+      setComplaintDesc('');
+    } catch (err) {
+      setComplaintError(err instanceof Error ? err.message : 'Unable to submit complaint.');
+    }
+  };
+
   return (
     <div className="bg-porcelain pt-24 pb-24">
-      <div className="mx-auto max-w-3xl px-5 md:px-8">
-        <p className="text-xs font-semibold tracking-[0.16em] text-violet-royal uppercase">
-          Policy & Terms
-        </p>
-        <h1 className="mt-3 font-display text-4xl font-medium text-plum-deep">{doc.title}</h1>
-        <p className="mt-2 text-sm text-ink-muted">{doc.subtitle}</p>
-        <div className="mt-10 space-y-8 border-t border-lilac-border pt-8">
-          {doc.sections.map((section) => (
-            <section key={section.heading}>
+      <div className="mx-auto grid max-w-6xl grid-cols-1 gap-10 px-5 lg:grid-cols-12 md:px-8">
+        <div className="lg:col-span-8">
+          <p className="text-xs font-semibold tracking-[0.16em] text-violet-royal uppercase">
+            UK Statutory Policy · Version 1.0.0
+          </p>
+          <h1 className="mt-3 font-display text-4xl font-medium text-plum-deep">{doc.title}</h1>
+          <p className="mt-2 text-sm text-ink-muted">
+            {doc.subtitle} · Last Updated: {doc.lastUpdated}
+          </p>
+
+          <div className="mt-10 space-y-8 border-t border-lilac-border pt-8">
+            {doc.sections.map((section) => (
+              <section key={section.heading}>
+                <h2 className="font-display text-xl font-medium text-plum-deep">
+                  {section.heading}
+                </h2>
+                <p className="mt-2 text-sm leading-relaxed text-ink-secondary">{section.body}</p>
+              </section>
+            ))}
+          </div>
+
+          {topic === 'cookie-policy' && onOpenCookieSettings && (
+            <div className="mt-10 rounded-xl border border-lilac-border bg-white p-6">
               <h2 className="font-display text-xl font-medium text-plum-deep">
-                {section.heading}
+                Your Current Privacy Preferences
               </h2>
-              <p className="mt-2 text-sm leading-relaxed text-ink-secondary">{section.body}</p>
-            </section>
-          ))}
+              <p className="mt-1.5 text-sm text-ink-secondary">
+                Review, modify, or withdraw your cookie consent preferences at any time under UK
+                PECR & GDPR regulations.
+              </p>
+              <button
+                type="button"
+                onClick={onOpenCookieSettings}
+                className="mt-4 cursor-pointer rounded-full bg-violet-royal px-6 py-2.5 text-sm font-medium text-white hover:bg-violet-hover"
+              >
+                Open Cookie Preference Centre
+              </button>
+            </div>
+          )}
+
+          {topic === 'cancellation' && (
+            <form
+              onSubmit={handleCancellationSubmit}
+              className="mt-10 rounded-xl border border-lilac-border bg-white p-6 md:p-8"
+            >
+              <h2 className="font-display text-2xl font-medium text-plum-deep">
+                Submit a Pre-Dispatch Cancellation Request
+              </h2>
+              {cancelStatus && (
+                <p className="mt-3 rounded-lg bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
+                  {cancelStatus}
+                </p>
+              )}
+              {cancelError && <p className="mt-3 text-xs text-rose-700">{cancelError}</p>}
+              <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <div>
+                  <label htmlFor="can-ref" className="block text-xs font-medium text-ink-secondary">
+                    Order Reference Number *
+                  </label>
+                  <input
+                    id="can-ref"
+                    type="text"
+                    value={cancelOrderRef}
+                    onChange={(e) => setCancelOrderRef(e.target.value)}
+                    placeholder="e.g. VE-1041"
+                    className="mt-1 w-full rounded-md border border-lilac-border bg-porcelain px-3.5 py-2.5 text-sm text-plum-deep focus:border-violet-royal focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label htmlFor="can-reason" className="block text-xs font-medium text-ink-secondary">
+                    Cancellation Reason
+                  </label>
+                  <select
+                    id="can-reason"
+                    value={cancelReason}
+                    onChange={(e) => setCancelReason(e.target.value)}
+                    className="mt-1 w-full rounded-md border border-lilac-border bg-porcelain px-3.5 py-2.5 text-sm text-plum-deep focus:border-violet-royal focus:outline-none"
+                  >
+                    <option>Ordered by mistake</option>
+                    <option>Incorrect shipping address entered</option>
+                    <option>Want to change items</option>
+                    <option>Delivery timeframe too long</option>
+                  </select>
+                </div>
+              </div>
+              <button
+                type="submit"
+                className="mt-5 cursor-pointer rounded-full bg-violet-royal px-6 py-2.5 text-sm font-medium text-white hover:bg-violet-hover"
+              >
+                Submit Cancellation Request
+              </button>
+            </form>
+          )}
+
+          {topic === 'complaints' && (
+            <form
+              onSubmit={handleComplaintSubmit}
+              className="mt-10 rounded-xl border border-lilac-border bg-white p-6 md:p-8"
+            >
+              <h2 className="font-display text-2xl font-medium text-plum-deep">
+                Submit a Formal Customer Complaint
+              </h2>
+              {complaintSuccess && (
+                <p className="mt-3 rounded-lg bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
+                  Your formal complaint has been logged and will be acknowledged within 24 hours.
+                </p>
+              )}
+              {complaintError && <p className="mt-3 text-xs text-rose-700">{complaintError}</p>}
+              <div className="mt-4 space-y-4">
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <div>
+                    <label htmlFor="cmp-sub" className="block text-xs font-medium text-ink-secondary">
+                      Complaint Subject *
+                    </label>
+                    <input
+                      id="cmp-sub"
+                      type="text"
+                      value={complaintSubject}
+                      onChange={(e) => setComplaintSubject(e.target.value)}
+                      className="mt-1 w-full rounded-md border border-lilac-border bg-porcelain px-3.5 py-2.5 text-sm text-plum-deep focus:border-violet-royal focus:outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="cmp-ref" className="block text-xs font-medium text-ink-secondary">
+                      Related Order Reference (Optional)
+                    </label>
+                    <input
+                      id="cmp-ref"
+                      type="text"
+                      value={complaintOrderRef}
+                      onChange={(e) => setComplaintOrderRef(e.target.value)}
+                      placeholder="e.g. VE-1041"
+                      className="mt-1 w-full rounded-md border border-lilac-border bg-porcelain px-3.5 py-2.5 text-sm text-plum-deep focus:border-violet-royal focus:outline-none"
+                    />
+                  </div>
+                </div>
+                <div>
+                  <label htmlFor="cmp-desc" className="block text-xs font-medium text-ink-secondary">
+                    Description of Issue *
+                  </label>
+                  <textarea
+                    id="cmp-desc"
+                    rows={4}
+                    value={complaintDesc}
+                    onChange={(e) => setComplaintDesc(e.target.value)}
+                    className="mt-1 w-full rounded-md border border-lilac-border bg-porcelain px-3.5 py-2.5 text-sm text-plum-deep focus:border-violet-royal focus:outline-none"
+                  />
+                </div>
+              </div>
+              <button
+                type="submit"
+                className="mt-5 cursor-pointer rounded-full bg-violet-royal px-6 py-2.5 text-sm font-medium text-white hover:bg-violet-hover"
+              >
+                Submit Complaint to Care Team
+              </button>
+            </form>
+          )}
         </div>
+
+        <aside className="lg:col-span-4">
+          <div className="sticky top-24 rounded-2xl border border-lilac-border bg-white p-6">
+            <h3 className="font-display text-lg font-medium text-plum-deep">
+              Other Statutory Documents
+            </h3>
+            <ul className="mt-4 space-y-1.5 text-sm">
+              {LEGAL_NAV_LINKS.map((item) => (
+                <li key={item.topic}>
+                  <button
+                    type="button"
+                    onClick={() => onNavigate?.({ page: 'legal', topic: item.topic })}
+                    className={`w-full cursor-pointer rounded-lg px-3 py-2 text-left transition-colors ${
+                      item.topic === topic
+                        ? 'bg-mist font-semibold text-violet-royal'
+                        : 'text-ink-secondary hover:bg-porcelain hover:text-plum-deep'
+                    }`}
+                  >
+                    {item.label}
+                  </button>
+                </li>
+              ))}
+            </ul>
+            <div className="mt-6 border-t border-lilac-border pt-4 text-xs text-ink-muted space-y-1">
+              <p className="font-semibold text-plum-deep">{COMPANY_INFO.legalEntity.toUpperCase()}</p>
+              <p>{COMPANY_INFO.address}</p>
+              <p>Company Reg: {COMPANY_INFO.companyNumber}</p>
+              <p>VAT Reg: {COMPANY_INFO.vatNumber}</p>
+              <p>Governing Jurisdiction: England & Wales</p>
+            </div>
+          </div>
+        </aside>
       </div>
     </div>
   );

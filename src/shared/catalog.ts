@@ -26,6 +26,11 @@ export const COMPANY_INFO = {
   vatNumber: 'GB 488 4181 50',
   icoRegistration: 'ZB598412',
   address: '114 Hope Street, Sheerness, England, ME12 1QD',
+  email: 'parth.mehta@bfuturecompany.uk',
+  phone: '+44 (0) 20 7946 0912',
+  whatsapp: '+44 7700 900123',
+  hours: 'Monday – Friday: 9:00 AM – 6:00 PM GMT',
+  website: 'https://vanyaearth.com',
   freeShippingThreshold: 40,
   standardShippingFee: 4.5,
   expressShippingFee: 7.95,
@@ -895,52 +900,81 @@ export const FAQS: FaqItem[] = [
     category: 'Formulation',
     question: 'What makes Vanya Earth personal care products alkaline?',
     answer:
-      'Every Vanya Earth formulation is calibrated to a physiological alkaline pH (7.4–7.8). This counteracts acidic environmental stressors, pollutants, and the heavy mineral residues found in hard UK tap water, restoring your scalp, skin, and hair to calm equilibrium.',
+      'Human cellular fluid naturally operates at an alkaline equilibrium of pH 7.35 to 7.45. While conventional cosmetics often rely on acidic formulations and stripping synthetic detergents, every Vanya Earth formula is carefully buffered to physiological pH (7.4–7.8). This neutralizes acidic environmental stress, balances hard mineral residues in UK tap water, and supports the skin microbiome.',
   },
   {
     id: 'faq-2',
     category: 'Formulation',
-    question: 'How do alkaline formulations (pH 7.4–7.8) benefit my hair and skin?',
+    question: 'Are Vanya Earth products suitable for sensitive skin and scalps?',
     answer:
-      'Hard water minerals and harsh acidic surfactants can leave hair dull and skin tight. Buffered alkaline botanicals help dissolve buildup gently while preserving essential lipid softness across hair, face, and body rituals.',
+      'Yes. Because our 12 canonical formulations are free from SLS/SLES sulfates, parabens, silicones, and synthetic fragrances, they cleanse without stripping the delicate lipid mantle. We always recommend a 24-hour patch test before first use.',
   },
   {
     id: 'faq-3',
+    category: 'Formulation',
+    question: 'How do alkaline hair products counteract UK hard tap water?',
+    answer:
+      'Hard UK municipal tap water carries dissolved calcium and magnesium salts that leave dull residue on hair cuticles and irritate the scalp. Our physiological alkaline pH 7.4–7.8 cleansers gently lift mineral buildup while botanical oils restore supple shine.',
+  },
+  {
+    id: 'faq-4',
+    category: 'Shipping',
+    question: 'How does UK delivery work, and when do I qualify for free shipping?',
+    answer:
+      'Orders over £40 receive complimentary Royal Mail Tracked 48 delivery across the United Kingdom. Orders under £40 ship for £4.50 (Tracked 48) or £7.95 (Tracked 24 Express), with same-day dispatch on orders placed before 2 PM GMT.',
+  },
+  {
+    id: 'faq-5',
+    category: 'Shipping',
+    question: 'Can I track my parcel once it leaves your facility?',
+    answer:
+      'Yes. Every UK dispatch is sent via Royal Mail Tracked service. Once your parcel leaves our Kent fulfilment studio, you receive a tracking reference in your order confirmation and Customer Account.',
+  },
+  {
+    id: 'faq-6',
+    category: 'Shipping',
+    question: 'Do prices include UK VAT?',
+    answer:
+      'Yes. All storefront prices are shown in GBP (£) inclusive of standard 20% UK VAT (VAT Reg: GB 488 4181 50). Net taxable amount and VAT are itemized on every receipt and VAT invoice.',
+  },
+  {
+    id: 'faq-7',
+    category: 'Returns',
+    question: 'What is the Vanya Earth 30-Day Ritual Guarantee?',
+    answer:
+      'If any Vanya Earth formulation does not harmonize with your daily ritual, contact our concierge within 30 days of delivery for a straightforward return, exchange, or refund.',
+  },
+  {
+    id: 'faq-8',
+    category: 'Returns',
+    question: 'How long do refunds take to process?',
+    answer:
+      'Pre-dispatch cancellations are refunded 100% immediately. Approved returns are inspected upon arrival at our Sheerness studio and refunded to your original payment method within 5–7 business days.',
+  },
+  {
+    id: 'faq-9',
     category: 'Ingredients',
     question: 'Are Vanya Earth formulations 100% vegan and cruelty-free?',
     answer:
       'Yes. All 12 canonical formulations are 100% vegan, cruelty-free, and strictly formulated without sulfates (SLS/SLES), parabens, silicones, phthalates, mineral oils, or synthetic fragrances.',
   },
   {
-    id: 'faq-4',
-    category: 'Shipping',
-    question: 'How fast is complimentary UK delivery with Royal Mail?',
-    answer:
-      'Orders over £40 receive complimentary Royal Mail Tracked 48 delivery across the United Kingdom. Orders are dispatched within 24 working hours from our UK fulfilment partner in recyclable protective packaging.',
-  },
-  {
-    id: 'faq-5',
-    category: 'Returns',
-    question: 'How does the 30-Day Ritual Satisfaction Guarantee work?',
-    answer:
-      'If any Vanya Earth formulation does not harmonize with your daily ritual, contact our concierge within 30 days of delivery for a straightforward return, exchange, or refund.',
-  },
-  {
-    id: 'faq-6',
+    id: 'faq-10',
     category: 'Ingredients',
-    question: 'Why are the formulations housed in violet glass?',
+    question: 'How are the bottles packaged for environmental sustainability?',
     answer:
-      'Deep violet apothecary glass filters harsh visible light wavelengths that degrade delicate cold-pressed botanical actives, helping preserve efficacy and aroma without relying on synthetic preservatives.',
+      'Our formulations are housed in ultraviolet-shielding recyclable violet and amber glass with paper-based protective cushioning, preserving cold-pressed botanical bio-actives without synthetic preservatives.',
   },
 ];
 
 export const LEGAL_DOCUMENTS: Record<
   LegalSlug,
-  { title: string; subtitle: string; sections: { heading: string; body: string }[] }
+  { title: string; subtitle: string; lastUpdated: string; sections: { heading: string; body: string }[] }
 > = {
   'privacy-policy': {
     title: 'Privacy Policy',
     subtitle: 'UK GDPR & Data Protection Notice — B Future Innovation UK Ltd',
+    lastUpdated: '19 August 2026',
     sections: [
       {
         heading: '1. Data Controller',
@@ -948,17 +982,18 @@ export const LEGAL_DOCUMENTS: Record<
       },
       {
         heading: '2. Information We Process',
-        body: 'When you place an order, subscribe to our botanical journal, submit a concierge inquiry, or leave a review, we collect only the details necessary to fulfil your request—such as your name, email address, delivery address, and order items.',
+        body: 'When you place an order, create an account, subscribe to our botanical journal, submit a concierge inquiry, or leave a review, we collect only the details necessary to fulfil your request—such as your name, email address, delivery address, and order items.',
       },
       {
         heading: '3. Storage & Your Rights',
-        body: 'Under UK GDPR you have the right to access, rectify, or erase your personal records at any time. Reach our concierge via the Contact page for any data request.',
+        body: 'Under UK GDPR and the Data Protection Act 2018, you have the right to access, rectify, or erase your personal records at any time. Contact parth.mehta@bfuturecompany.uk for any data request.',
       },
     ],
   },
   'terms-and-conditions': {
     title: 'Terms & Conditions',
     subtitle: 'Retail Terms of Sale for Vanya Earth (GBP £)',
+    lastUpdated: '19 August 2026',
     sections: [
       {
         heading: '1. Pricing & VAT',
@@ -969,36 +1004,159 @@ export const LEGAL_DOCUMENTS: Record<
         body: 'We craft our 12 canonical formulations using botanical actives calibrated to pH 7.4–7.8. Always review the full INCI ingredient list and perform a patch test before first use.',
       },
       {
-        heading: '3. Orders & Acceptance',
-        body: 'An order confirmation receipt records your order reference and dispatch details. In this interactive storefront preview, checkout records your order locally to the storefront database without charging a real card.',
+        heading: '3. Governing Jurisdiction',
+        body: 'These terms and any contract between you and B Future Innovation UK Ltd are governed by and construed in accordance with the laws of England and Wales.',
       },
     ],
   },
   delivery: {
     title: 'Shipping & Delivery',
     subtitle: 'Royal Mail Tracked 48 Dispatch Across the United Kingdom',
+    lastUpdated: '19 August 2026',
     sections: [
       {
-        heading: 'Complimentary UK Delivery Over £40',
+        heading: '1. Complimentary UK Delivery Over £40',
         body: 'All orders totalling £40.00 or more qualify automatically for free Royal Mail Tracked 48 delivery across the UK. Standard delivery under £40 is £4.50, with Tracked 24 Express available at £7.95.',
       },
       {
-        heading: 'Protective Apothecary Packaging',
-        body: 'Every violet glass vessel is cushioned in recyclable paper-based protection and dispatched within 24 business hours of order confirmation.',
+        heading: '2. Same-Day Dispatch & Protective Packaging',
+        body: 'Orders placed before 2:00 PM GMT (Monday–Friday) are dispatched the same working day. Every violet glass vessel is cushioned in recyclable paper-based protection.',
       },
     ],
   },
   'returns-refunds': {
     title: 'Returns & Refunds',
     subtitle: '30-Day Ritual Satisfaction Guarantee',
+    lastUpdated: '19 August 2026',
     sections: [
       {
-        heading: '30-Day Contentment Promise',
+        heading: '1. 30-Day Contentment Promise',
         body: 'We stand behind every formulation. If a product does not suit your hair, face, or body ritual, reach out within 30 days of delivery to arrange a return or exchange.',
       },
       {
-        heading: 'How to Request a Return',
-        body: 'Submit your order reference via our Client Concierge form on the Contact page. Approved refunds are issued promptly to the original payment method within 5–7 business days.',
+        heading: '2. How to Request a Return',
+        body: 'Submit your order reference via our Client Concierge form on the Contact page or email parth.mehta@bfuturecompany.uk. Approved refunds are issued promptly to the original payment method within 5–7 business days.',
+      },
+    ],
+  },
+  'cookie-policy': {
+    title: 'Cookie Policy',
+    subtitle: 'PECR & UK GDPR Cookie Classification and Consent Settings',
+    lastUpdated: '19 August 2026',
+    sections: [
+      {
+        heading: '1. What Are Cookies?',
+        body: 'Cookies are small text files placed on your device when you visit Vanya Earth. Under the Privacy and Electronic Communications Regulations (PECR) and UK GDPR, we provide full transparency and granular control over how cookies are utilized.',
+      },
+      {
+        heading: '2. Cookie Classification & Storage Registry',
+        body: 'Category A (Strictly Necessary — Always Active): vanya_session (Session), vanya_cart (30 Days), vanya_cookie_consent (1 Year), __stripe_mid / sid (Fraud prevention). Category B (Preferences — Optional): vanya_currency (1 Year). Category C (Analytics — Optional): _ga, _ga_container (2 Years). Category D (Marketing — Optional): _fbp (90 Days).',
+      },
+      {
+        heading: '3. Managing Your Cookie Preferences',
+        body: 'We never use pre-ticked consent boxes. Optional preference, analytics, and marketing technologies remain deactivated until you provide affirmative opt-in consent via the Cookie Preference Centre below.',
+      },
+    ],
+  },
+  cancellation: {
+    title: 'Cancellation Policy',
+    subtitle: 'Right of Cancellation & Pre-Dispatch Request Workflow',
+    lastUpdated: '19 August 2026',
+    sections: [
+      {
+        heading: '1. Cancellation Before Dispatch',
+        body: 'If your order has been placed but has not yet been processed by our warehouse packing team (typically within 1 hour of placement), you can request an instant cancellation using the form below or by emailing parth.mehta@bfuturecompany.uk with subject URGENT: CANCELLATION [Order Number]. A full 100% refund is processed immediately.',
+      },
+      {
+        heading: '2. Cancellation After Dispatch',
+        body: 'If your order has already been collected by Royal Mail or DPD, it cannot be stopped in transit. Please receive the delivery, keep hygiene seals intact, and follow our Returns Procedure within 14 days for a full refund.',
+      },
+    ],
+  },
+  payment: {
+    title: 'Payment & Security',
+    subtitle: 'PCI-DSS Level 1 Compliance & Accepted UK Payment Methods',
+    lastUpdated: '19 August 2026',
+    sections: [
+      {
+        heading: '1. Authorized Payment Methods',
+        body: 'B Future Innovation UK Ltd accepts Credit & Debit Cards (Visa, Mastercard, American Express, Maestro via Stripe UK), Digital Wallets (Apple Pay, Google Pay, Link by Stripe), and PayPal Express (PayPal balance or Pay in 3).',
+      },
+      {
+        heading: '2. Currency & Minor-Unit Precision',
+        body: 'All monetary transactions are processed in Pounds Sterling (GBP, £) with standard UK 20% VAT itemized on your electronic receipt.',
+      },
+      {
+        heading: '3. Security & PCI-DSS Compliance',
+        body: 'We do not store, process, or view complete card numbers (PAN) or CVV codes. Transactions are tokenized through PCI-DSS Level 1 providers using TLS 1.3 encryption and 3D Secure 2.0 (3DS) authentication.',
+      },
+    ],
+  },
+  'vat-tax': {
+    title: 'HMRC VAT & Tax',
+    subtitle: 'Value Added Tax Act 1994 Compliance & Commercial Invoices',
+    lastUpdated: '19 August 2026',
+    sections: [
+      {
+        heading: '1. Official VAT Registration',
+        body: 'B Future Innovation UK Ltd is registered for Value Added Tax (VAT) in the United Kingdom with HM Revenue & Customs (HMRC). UK VAT Registration Number: GB 488 4181 50. Company Registration: 15978560.',
+      },
+      {
+        heading: '2. Applicable VAT Categories & Calculation',
+        body: 'Standard Rate (20.0%) applies to all cosmetic and personal care formulations and postage fees. All storefront prices are shown inclusive of VAT: Net Taxable Amount = (Gross Amount × 100) / 120; VAT Amount (20%) = Gross Amount − Net Taxable Amount.',
+      },
+      {
+        heading: '3. Commercial VAT Invoices',
+        body: 'You can view and print itemized VAT receipts directly from your Customer Account order history or request a commercial PDF invoice via parth.mehta@bfuturecompany.uk.',
+      },
+    ],
+  },
+  accessibility: {
+    title: 'Accessibility Policy',
+    subtitle: 'Web Content Accessibility Guidelines (WCAG) 2.2 AA Commitment',
+    lastUpdated: '19 August 2026',
+    sections: [
+      {
+        heading: '1. Our Accessibility Commitment',
+        body: 'B Future Innovation UK Ltd is committed to ensuring digital accessibility for people with disabilities. We continually improve the user experience and apply the Web Content Accessibility Guidelines (WCAG) 2.2 Level AA standards.',
+      },
+      {
+        heading: '2. Implemented Accessibility Features',
+        body: 'Full keyboard navigation (Tab, Enter, Space, Esc), semantic HTML5 landmarks (<header>, <main>, <nav>, <footer>) with descriptive ARIA labels, high-contrast color pairings exceeding 4.5:1 ratio, responsive text scaling up to 200%, and 44×44px minimum mobile touch targets.',
+      },
+      {
+        heading: '3. Accessibility Feedback',
+        body: 'If you encounter any accessibility barrier, email parth.mehta@bfuturecompany.uk (Subject: "Accessibility Feedback") or call +44 (0) 20 7946 0912. We aim to respond within 2 business days.',
+      },
+    ],
+  },
+  complaints: {
+    title: 'Complaints Procedure',
+    subtitle: 'Transparent 4-Stage Customer Resolution & ADR Process',
+    lastUpdated: '19 August 2026',
+    sections: [
+      {
+        heading: '1. Step-by-Step Resolution Process',
+        body: 'Stage 1: Submit Complaint via the form below or email (acknowledged within 24 hours). Stage 2: Customer Care Investigation reviewing batch & courier logs (formal resolution proposed within 3 business days). Stage 3: Escalation to Operations Director (final decision within 5 business days). Stage 4: Alternative Dispute Resolution (ADR) / UK Consumer Rights.',
+      },
+      {
+        heading: '2. Direct Escalation Channels',
+        body: 'Email parth.mehta@bfuturecompany.uk with subject FORMAL COMPLAINT - [Order Number], or call +44 (0) 20 7946 0912 (Monday to Friday, 09:00–17:30 GMT).',
+      },
+    ],
+  },
+  'contact-company': {
+    title: 'Company Information',
+    subtitle: 'Official UK Statutory & Regulatory Disclosures',
+    lastUpdated: '19 August 2026',
+    sections: [
+      {
+        heading: '1. Official UK Registered Business Details',
+        body: 'Legal Company Name: B FUTURE INNOVATION UK LTD. Trading Name: Vanya Earth. Company Type: Private Limited Company registered in England and Wales. Company Registration Number: 15978560. UK VAT Registration Number: GB 488 4181 50. Information Commissioner’s Office (ICO) Registration: ZB598412.',
+      },
+      {
+        heading: '2. Registered Office & Communication Channels',
+        body: 'Registered Office: 114 Hope Street, Sheerness, England, ME12 1QD. General Enquiries: parth.mehta@bfuturecompany.uk. Telephone Support: +44 (0) 20 7946 0912. Operating Hours: Monday – Friday: 9:00 AM – 6:00 PM GMT.',
       },
     ],
   },

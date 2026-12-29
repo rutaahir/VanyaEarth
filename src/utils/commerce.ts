@@ -1,11 +1,73 @@
 import { COMPANY_INFO } from '../shared/catalog';
 import type { CartItem, CategorySlug, Product, SortOption } from '../shared/types';
 
+export interface VoucherDefinition {
+  code: string;
+  percentOff: number;
+  minSubtotal: number;
+  description: string;
+}
+
+export const VOUCHER_CODES: Record<string, VoucherDefinition> = {
+  VANYA10: {
+    code: 'VANYA10',
+    percentOff: 10,
+    minSubtotal: 0,
+    description: '10% off your botanical ritual',
+  },
+  WELCOME10: {
+    code: 'WELCOME10',
+    percentOff: 10,
+    minSubtotal: 0,
+    description: '10% welcome privilege',
+  },
+  RITUAL15: {
+    code: 'RITUAL15',
+    percentOff: 15,
+    minSubtotal: 50,
+    description: '15% off orders over £50',
+  },
+};
+
+export function validateVoucherCode(
+  rawCode: string,
+  subtotal: number,
+): { valid: boolean; code?: string; discountAmount: number; message: string } {
+  const code = rawCode.trim().toUpperCase();
+  if (!code) {
+    return { valid: false, discountAmount: 0, message: 'Enter a voucher code.' };
+  }
+  const def = VOUCHER_CODES[code];
+  if (!def) {
+    return {
+      valid: false,
+      discountAmount: 0,
+      message: 'Invalid voucher code. Try VANYA10 or RITUAL15.',
+    };
+  }
+  if (subtotal < def.minSubtotal) {
+    return {
+      valid: false,
+      discountAmount: 0,
+      message: `${code} requires a minimum bag subtotal of £${def.minSubtotal.toFixed(2)}.`,
+    };
+  }
+  const discountAmount = roundMoney((subtotal * def.percentOff) / 100);
+  return {
+    valid: true,
+    code,
+    discountAmount,
+    message: `${code} applied (${def.description}).`,
+  };
+}
+
 export interface CartTotals {
   itemCount: number;
   subtotal: number;
   originalSubtotal: number;
   discountSavings: number;
+  voucherCode?: string;
+  voucherDiscount: number;
   shippingCost: number;
   amountToFreeShipping: number;
   freeShippingProgress: number;
@@ -30,6 +92,7 @@ export function computeSavingsPercent(price: number, originalPrice: number): num
 export function calculateCartTotals(
   items: CartItem[],
   deliveryMethod: 'standard' | 'express' = 'standard',
+  voucherCode?: string,
 ): CartTotals {
   const itemCount = items.reduce((sum, item) => sum + item.quantity, 0);
   const subtotal = roundMoney(items.reduce((sum, item) => sum + item.price * item.quantity, 0));
@@ -38,10 +101,15 @@ export function calculateCartTotals(
   );
   const discountSavings = roundMoney(Math.max(0, originalSubtotal - subtotal));
 
+  const voucherCheck = voucherCode ? validateVoucherCode(voucherCode, subtotal) : null;
+  const appliedVoucherCode = voucherCheck?.valid ? voucherCheck.code : undefined;
+  const voucherDiscount = voucherCheck?.valid ? voucherCheck.discountAmount : 0;
+  const netAfterVoucher = roundMoney(Math.max(0, subtotal - voucherDiscount));
+
   const threshold = COMPANY_INFO.freeShippingThreshold;
-  const qualifiesForFreeShipping = subtotal >= threshold;
-  const amountToFreeShipping = roundMoney(Math.max(0, threshold - subtotal));
-  const freeShippingProgress = Math.min(100, Math.round((subtotal / threshold) * 100));
+  const qualifiesForFreeShipping = netAfterVoucher >= threshold;
+  const amountToFreeShipping = roundMoney(Math.max(0, threshold - netAfterVoucher));
+  const freeShippingProgress = Math.min(100, Math.round((netAfterVoucher / threshold) * 100));
 
   let shippingCost = 0;
   if (items.length > 0) {
@@ -52,7 +120,7 @@ export function calculateCartTotals(
     }
   }
 
-  const total = roundMoney(subtotal + shippingCost);
+  const total = roundMoney(netAfterVoucher + shippingCost);
   // UK 20% VAT extracted from VAT-inclusive price
   const vatIncluded = roundMoney(total - total / (1 + COMPANY_INFO.vatRate));
 
@@ -61,6 +129,8 @@ export function calculateCartTotals(
     subtotal,
     originalSubtotal,
     discountSavings,
+    voucherCode: appliedVoucherCode,
+    voucherDiscount,
     shippingCost,
     amountToFreeShipping,
     freeShippingProgress,
